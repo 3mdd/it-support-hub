@@ -1,0 +1,17 @@
+@'
+node_modules/
+.env
+.env.*
+!.env.example
+uploads/
+storage/attachments/
+*.bak
+*.trn
+*.mdf
+*.ldf
+*.log
+*.pfx
+*.p12
+*.key
+*.pem
+'@ | Set-Content -Encoding utf8 .gitignore
