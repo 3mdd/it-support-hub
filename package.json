@@ -1,0 +1,15 @@
+{
+  "name": "it-support-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IT Support Hub - Internal Technical Operations & Support Platform",
+  "scripts": {
+    "dev": "concurrently -n \"server,client\" -c \"blue,green\" \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix server && npm run build --prefix client",
+    "prisma:migrate": "npm run prisma:migrate --prefix server",
+    "prisma:seed": "npm run prisma:seed --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
+}

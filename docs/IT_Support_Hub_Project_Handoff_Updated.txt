@@ -1,0 +1,954 @@
+IT SUPPORT HUB
+PROJECT HANDOFF AND PROGRESS RECORD
+
+Document status: Working project handoff — updated after confirming the Technical Knowledge Center structure
+Prepared: 16 November 2026
+Latest structural decision: Knowledge Base + Troubleshooting combined into Technical Knowledge Center; Checklists remains separate.
+Project status: Client/data collection, credentials, and checklist UI designs are approved; Technical Knowledge Center structure is confirmed but its UI is not yet designed; application implementation has NOT started.
+
+======================================================================
+1. PURPOSE OF THIS DOCUMENT
+======================================================================
+
+This document is the current source of truth for the IT Support Hub planning and design work completed so far. It is intended to prevent confusion between:
+
+- Ideas and requirements that have been agreed.
+- Screens that have been designed and approved.
+- Features that are planned but not yet designed.
+- Technical and security work that still needs decisions and implementation.
+
+The user has saved 24 screenshots from Stitch in a folder. Based on the approved screen inventory below, these correspond to 12 screen types, each with an English and Arabic version. The actual filenames have not been inspected in this chat, so the screenshot index later in this document uses suggested names rather than claiming to know the user's filenames.
+
+IMPORTANT: "Approved" means the design was reviewed and accepted as a UI/UX design. It does NOT mean the software, database, authentication, security controls, integrations, or backend have been built or tested.
+
+======================================================================
+2. PROJECT OVERVIEW
+======================================================================
+
+Project name: IT Support Hub
+Application type: Internal bilingual web application for the company's IT/support technicians.
+Languages: English and Arabic.
+Arabic support: Proper right-to-left (RTL) layout, with correct bidirectional handling for English and technical values.
+Primary users: IT technicians, authorized approvers, administrators, and read-only users.
+
+Main purpose:
+The Hub organizes technical client information, access credentials, data collection records, reusable technical knowledge, approved procedure checklists, software resources, and SQL references in one place.
+
+The application should make it easier for technicians to find reliable information, document technical work, and follow approved procedures.
+
+Technical knowledge is organized in one Technical Knowledge Center with two content types: Guides & Articles (general instructions and reusable procedures) and Problems & Solutions (specific symptoms, errors, causes, diagnostic steps, and fixes). Checklists remain a separate module because they have their own approval, versioning, and execution workflow.
+
+IMPORTANT SYSTEM BOUNDARY:
+The company already has a separate system for managing clients and assigned tasks. The Hub must complement that system rather than recreate it.
+
+- Do not build a second general task-management system.
+- Do not duplicate the full company client/CRM database unnecessarily.
+- Use an existing company task/ticket reference number when useful.
+- Keep the Hub focused on technical information, client technical history, reusable knowledge, credentials, and procedure execution.
+
+AI is postponed. It is not part of the first implementation scope.
+
+======================================================================
+3. CONFIRMED HIGH-LEVEL DECISIONS
+======================================================================
+
+3.1 Client records
+
+- Keep client creation simple: add a client when technical support is needed.
+- A client profile is the central place for that client's technical information and history.
+- Do not reproduce the company's complete CRM or task system.
+- Store only the client information needed by the Hub, such as a name, optional code/reference, relevant contact details if needed, support response target if applicable, and technical notes.
+- Client-specific access credentials, data collection records, and checklist history are accessed through the client profile.
+
+3.2 Data collection
+
+- Technicians must be able to record what data they collected from a client's device and where they saved it.
+- A record should identify the source device, collected items, destination computer/storage device, exact destination path, responsible technician, verification state, notes, and optional evidence.
+- The Hub initially records the information and location. It does NOT physically copy or transfer the files.
+- It is useful to record whether data is on a technician's machine, a support-team machine, a shared network location, or another approved storage device.
+- Shared/team storage is generally easier for other technicians to access than an individual's computer, subject to company policy.
+
+3.3 Credentials
+
+- The company currently stores some client usernames and passwords as ordinary text in its existing system.
+- The new Hub must not repeat plain-text password storage.
+- Credentials should be accessible from the relevant client's profile, but only to authorized users.
+- The preferred direction is to use a company-approved password manager if one is available. Otherwise, design a properly protected encrypted credential vault.
+- This decision has NOT yet been finalized.
+- Never use actual client credentials in Stitch, Gemini, screenshots, example data, or this planning document. Use fictional placeholders only.
+
+3.4 Checklists
+
+- Technicians can create reusable checklist templates.
+- A checklist draft must be submitted for approval before it becomes available to other technicians for execution.
+- Only authorized approvers can approve and publish templates.
+- An authorized single reviewer is sufficient for the planned workflow; no dual-review requirement was agreed.
+- Returned templates must include reviewer comments and can be edited and resubmitted by their creator.
+- Performing a checklist is separate from creating or approving it.
+- An execution records who performed the procedure, for which client, which template version was used, which steps were completed, and any notes/evidence.
+
+3.5 Instructional images in checklist steps
+
+Agreed additional requirement for implementation; no redesign of already-approved screens is required at this stage.
+
+- When creating/editing a checklist step, a technician may optionally attach an instructional image showing how to perform that step.
+- The image is displayed with that step when another technician performs the checklist.
+- An execution may separately contain evidence images/screenshots showing what the executing technician actually did.
+- Instructional images and execution evidence are two different things and must be stored/recorded separately.
+- Instructional images must be tied to the relevant published template version. An execution already in progress must retain the original step instructions and associated instructional images even if the template changes later.
+
+3.6 Technical Knowledge Center — CONFIRMED STRUCTURE DECISION
+
+- Knowledge Base and Troubleshooting Library are combined into one module named Technical Knowledge Center.
+- The center has two content types: Guides & Articles and Problems & Solutions.
+- Guides & Articles contain reusable how-to guides, setup instructions, technical references, and standard procedures. Examples: SQL Server installation, database restoration, ERP application setup, shared folder configuration, and network configuration.
+- Problems & Solutions contain specific known problems: symptoms/error messages, possible causes, diagnostic checks, tested resolution steps, affected software/system, and tags.
+- These are two views/content types within one searchable knowledge center, not two separate sidebar destinations. A single entry may be linked to a client, software item, SQL snippet, or checklist where useful.
+- Avoid duplicate copies: a guide explains a reusable procedure; a problem-and-solution entry documents a specific issue and its fix; a checklist records an actual structured execution of an approved procedure.
+- Checklists remain a separate main module. They are not merged into the Technical Knowledge Center because they require template approval, immutable versions, execution progress, and execution history. A checklist may link to relevant knowledge entries.
+- This is a confirmed product/module structure. The final content fields, database tables, and screen designs still need to be specified.
+
+3.7 AI
+
+- AI is postponed until a later phase.
+- The first version must be useful without AI.
+- Possible later ideas include an internal technical assistant that searches approved documentation and cites its sources, and a note-to-documentation assistant that turns technician notes into a draft article for human review.
+- AI must not have unrestricted access to credentials or permission to execute arbitrary SQL.
+
+======================================================================
+4. APPROVED DESIGN SYSTEM AND GLOBAL UI RULES
+======================================================================
+
+The approved screens share a common SupportHub design system.
+
+Global shell:
+- SupportHub branding.
+- Sidebar subtitle: IT OPERATIONS (Arabic localization: عمليات تقنية المعلومات).
+- Six primary navigation items in this order:
+  1. Dashboard
+  2. Clients
+  3. Technical Knowledge Center
+  4. Software & Tools
+  5. SQL Scripts
+  6. Checklists
+- Technical Knowledge Center contains the two internal content types/tabs or filters: Guides & Articles and Problems & Solutions. Do not add separate Knowledge Base and Troubleshooting sidebar items.
+- Settings is anchored at the bottom of the full-height sidebar.
+- Standard top search placeholder in English: "Search clients, tickets, or documentation..."
+- User profile context used in design examples: Tariq Al-Mansoor / Lead Tech.
+- Use title-case breadcrumbs and chevron separators, for example:
+  Clients > Client ABC Trading > Access Credentials
+- Clean, readable, practical enterprise UI. Avoid unnecessary KPI cards, invented compliance claims, decorative infrastructure identifiers, and overcomplicated dashboards.
+
+Sidebar active state:
+- On client-specific pages (Client Profile, Data Collection, Credentials, and client Checklist Execution), highlight Clients.
+- On Technical Knowledge Center pages, highlight Technical Knowledge Center regardless of whether the user is viewing Guides & Articles or Problems & Solutions.
+- On checklist library/builder/approval pages, highlight Checklists or the relevant Approval Center subsection.
+- In Arabic, mirror the sidebar to the right and preserve the correct active highlight.
+- Settings remains anchored at the bottom in both languages.
+- Frontend implementation should use a shared full-height/sticky sidebar, not separate ad hoc sidebars on every page. Prior review notes suggested a sticky/fixed viewport-height approach (for example, sticky top-0 h-screen); implementation should verify this works with the actual app scrolling structure.
+- STRUCTURE UPDATE: Some earlier approved screenshots (including the Checklist Execution design) may still show the old separate Knowledge Base and Troubleshooting sidebar entries. The new six-item navigation above supersedes that older sidebar arrangement. Keep the approved page content and layouts; make only a targeted, consistent sidebar update where needed. The overall screens do not need to be redesigned.
+
+Bilingual and RTL rules:
+- All major screens have an English LTR and Arabic RTL design.
+- Use professional Modern Standard Arabic.
+- Arabic is a real RTL layout, not just translated text: sidebar, alignment, tables, breadcrumbs, controls, and directional icons are mirrored appropriately.
+- Technical strings remain in natural LTR direction inside Arabic layouts. Use directional isolation / dir="ltr" where appropriate.
+- This includes usernames, passwords, hostnames, IP addresses, URLs, ports, Windows/UNC paths, SQL commands, file extensions, template IDs, execution IDs, version strings, ticket IDs, and file sizes.
+- Examples: CLIENT-PC-01, SUPPORT-PC-02, D:\ClientBackups\ABC, \\NAS-SUPPORT\..., TPL-DB-101, v1.0, TCP 1433, DBCC CHECKDB WITH NO_INFOMSGS, (.pem, .pfx), 48.2 GB.
+- Avoid mixed-direction punctuation issues, especially parentheses and comparison operators such as < 3ms.
+- Keep badges, IDs, status labels, and action buttons on one line where needed (CSS white-space: nowrap / whitespace-nowrap).
+- In compact Arabic metadata cells, use Arabic-only localized names or separate English names into LTR spans if bilingual display causes truncation.
+- For Arabic approval queue actions, directional arrows should point in the natural RTL direction.
+
+Design process that worked:
+- Use Stitch for one screen at a time.
+- Do not ask Stitch to generate many screens or collages in one request.
+- Review each screenshot with Gemini.
+- Bring Gemini's written critique back for a decision.
+- Apply only targeted fixes; do not redesign an approved screen without a real issue.
+- Once English is approved, create the corresponding Arabic RTL version, then review it.
+- Save final approved screenshots and keep earlier drafts separate so they are not mistaken for final designs.
+
+======================================================================
+5. MODULE 1 — CLIENT PROFILE AND DATA COLLECTION
+======================================================================
+
+STATUS: COMPLETE IN ENGLISH AND ARABIC. All four screen types below have been approved in both languages.
+
+5.1 Client Profile Overview — ENGLISH APPROVED / ARABIC APPROVED
+
+Purpose:
+The client profile is the central page for the client's technical information and linked records.
+
+Header:
+- Client name.
+- Client code/reference.
+- Active Support status.
+- Edit Client action.
+- New Data Collection action.
+- No invented business description or conflicting SLA subtitle.
+
+Four client tabs:
+1. Overview
+2. Access Credentials
+3. Data Collection
+4. Checklists
+
+Overview content:
+- Basic Client Information.
+- Technical Notes.
+- Recent Data Collection Records.
+- Recent Technical Activities.
+
+Basic information may include relevant contact person, phone, email, location, and optional support response target. Avoid duplicating complete CRM information already managed in the company system. The response target, if used, appears only once; the example used Tier 1 - 4-hour response. Assigned Lead Engineer and Enrollment Date were removed from the approved design.
+
+Technical notes may include relevant operational facts such as local domain, server/environment notes, gateway information, or setup/restoration context.
+
+Recent Data Collection table includes:
+- Source / Reason.
+- Data Collected.
+- Saved To (destination device and path).
+- Technician / Date.
+- Verification.
+
+Recent Technical Activities can refer to existing company ticket IDs for traceability without becoming a duplicate task system.
+
+5.2 New Data Collection Form — ENGLISH APPROVED / ARABIC APPROVED
+
+Purpose:
+Record data collected from a client before a hard disk change, computer replacement, formatting, database backup, or transfer.
+
+Form sections and fields:
+
+A. General Information
+- Client (preselected when opened from the client profile).
+- Reason for collection.
+- Related company task/ticket reference (optional; no required asterisk).
+- Date/time (automatically recorded).
+- Technician responsible (taken from logged-in user; no manual name entry).
+
+B. Source Device
+- Source computer/device name.
+- Optional operating system and environment/domain.
+- Additional source notes if needed.
+
+C. Data Collected
+- Multiple repeatable data items.
+- Each item has a name/type, description, original source path, and optional approximate size.
+- Original Source Path belongs to each data item, because multiple folders/databases can be collected from one device. Do not add a duplicate generic source path field.
+- Estimated Volume is informational, not an automatically detected storage-capacity measurement.
+
+D. Destination / Storage Location
+- Storage type: technician computer, support-team computer, shared network storage, external storage, or other approved location.
+- Destination computer/device name.
+- Exact destination folder path.
+- Technician/team responsible for the stored copy.
+
+E. Verification
+- Status: Not Checked, Verified, or Failed.
+- Verification notes.
+- Optional screenshot/evidence attachment.
+- Verification is manually recorded by the technician in v1; do not imply automatic checksum or CRC validation.
+
+F. Additional Notes
+- General notes field.
+
+Actions:
+- Cancel.
+- Save as Draft.
+- Save Data Collection Record.
+
+The same action labels should be used consistently in top/bottom action bars if both are present. Optional fields must not have required asterisks.
+
+5.3 Data Collection Details — ENGLISH APPROVED / ARABIC APPROVED
+
+Purpose:
+Read/view an existing data collection record.
+
+Content:
+- Record reference ID.
+- Client name/code.
+- General context and chain of custody (reason, company task/ticket reference, recorded date/time, technician).
+- Source Device & Environment.
+- Destination & Storage Location.
+- Data Collected Inventory with all items, original source paths, sizes, and aggregated volume.
+- Full destination path in a readable LTR area, with copy-path action.
+- Integrity Verification & Technician Sign-off.
+- Verification notes.
+- Evidence attachments (view/download as authorized).
+- Record audit information, e.g. last update and revision count.
+
+Actions:
+- Back to Data Collection History.
+- Edit Record (subject to permission).
+- Print / Export Summary was retained in the page header.
+- Share Record was removed.
+
+No duplicated metadata in subheader/footer. No ISO/IEC boilerplate. Source and destination should be easy to compare. Long paths must remain readable.
+
+5.4 Data Collection History — ENGLISH APPROVED / ARABIC APPROVED
+
+Purpose:
+Search and browse all previous data collection records for a selected client.
+
+Client header and four client tabs remain identical to approved Client Profile. Data Collection tab is active.
+
+Search and filters:
+- Search by record ID, device, destination, or path.
+- Filters: date range, reason, technician, verification, record state.
+- One clean horizontal row at desktop sizes.
+
+Eight table columns:
+1. Record ID & Date.
+2. Reason & Context.
+3. Source Device.
+4. Destination Storage.
+5. Technician.
+6. Verification.
+7. State.
+8. Actions.
+
+Saved records have View Details. Draft records have Continue Draft. Verification state and record state are separate concepts.
+
+Sample design data was synchronized to four records: 4 total records, 4 in the client tab badge, and 4 in the table footer. A sample summary showed 48.2 GB archived. These are prototype/example values, not production counts.
+
+A sensible empty state should be available for clients with no data collection records.
+
+======================================================================
+6. MODULE 2 — ACCESS CREDENTIALS
+======================================================================
+
+STATUS: COMPLETE IN ENGLISH AND ARABIC. All three components below have been approved in both languages.
+
+This is a client-profile tab, not a standalone commercial password manager.
+
+6.1 Access Credentials main screen — ENGLISH APPROVED / ARABIC APPROVED
+
+Six columns exactly:
+1. System / Application.
+2. Username / Account.
+3. Server / Hostname / URL.
+4. Purpose.
+5. Last Updated.
+6. Actions.
+
+Actions:
+- View Details.
+- Edit.
+
+Passwords do NOT appear in the main table. Usernames may have copy buttons. Search and environment/permission filters are available. Access is restricted to authorized technicians, and reveal/copy/edit events are to be logged.
+
+No extra password/status column, no invented SOC-2/ISO/HSM badges, no invented datacenter/security hardware claims, and no unrelated analytics cards.
+
+6.2 Add New Credential modal — ENGLISH APPROVED / ARABIC APPROVED
+
+Fields:
+1. System / Application Name (required).
+2. Username / Account (required).
+3. Password (required; masked by default, reveal/hide toggle for authorized entry).
+4. Server / Hostname / URL (required).
+5. Purpose (required).
+6. Additional Notes (optional).
+
+Client context (name and code) is visible to prevent saving credentials under the wrong client.
+
+Actions: Cancel and Save Credential.
+
+Security notice explains that credentials are accessible only to authorized technicians and creation/modification is recorded.
+
+For Arabic implementation, use LTR direction for username, password, and server/URL input values.
+
+6.3 Credential Details modal — ENGLISH APPROVED / ARABIC APPROVED
+
+Read-only details:
+- System/application.
+- Username/account.
+- Server/hostname/URL.
+- Purpose.
+- Additional Notes.
+- Last Updated.
+- Updated By.
+- Password masked by default.
+
+Authorized users can explicitly Reveal/Hide Password and copy the password. Copy username/host and other non-secret values as appropriate.
+
+Reveal changes to Hide and the secret automatically re-masks after approximately 15–30 seconds. Copying or revealing a secret is a sensitive action and must be audited. Edit Credential is available only to users with edit permission. Close is available.
+
+Arabic design has a minor BiDi note: mixed English parenthetical text such as (Database Instance) should use LTR isolation or avoid awkward wrapping.
+
+6.4 Credential security — MANDATORY BACKEND REQUIREMENTS, NOT YET IMPLEMENTED
+
+UI masking is not encryption. The backend must implement:
+- Never store credentials as plain text.
+- Encrypt secrets at rest using an established, reviewed approach; manage keys separately from the database. Specific key-management technology is still to be selected.
+- HTTPS in transit.
+- Server-side RBAC/authorization checks before a secret can be revealed or copied.
+- The initial credentials list API must never return password values or decrypted secrets.
+- Credential details should return non-secret metadata only. Decryption is requested only through an authorized explicit reveal/copy operation.
+- Server-side audit records for credential reveal, copy, creation, and edit, including technician/user ID, timestamp, client ID, and credential ID. Audit records should be protected against ordinary users modifying them.
+- Consider re-masking after timeout and clearing secret state from the UI when modal closes or user session ends.
+
+Do not migrate existing plain-text company credentials into the Hub until the secure storage approach and permissions are approved. Do not put real credentials in Stitch/Gemini or test screenshots.
+
+Open decision: use a company-approved password manager integration if one exists, or build a secure encrypted vault if approved. This remains undecided.
+
+======================================================================
+7. MODULE 3 — CHECKLISTS
+======================================================================
+
+STATUS: COMPLETE IN ENGLISH AND ARABIC. All five screen types below have been approved in both languages.
+
+Workflow:
+Technician creates a template draft -> submits for approval -> authorized reviewer inspects -> reviewer approves/publishes OR returns it with comments -> published template is available for execution -> technician executes it for a client -> execution is stored in the client's Checklist History.
+
+7.1 Checklist Templates Library — ENGLISH APPROVED / ARABIC APPROVED
+
+Purpose:
+Find and manage reusable technical procedure templates.
+
+Features:
+- Search.
+- Category filter.
+- Status filter.
+- Create Checklist action.
+- Table with checklist name/template code, category, number of steps, created by, last updated, status, actions.
+- Statuses: Draft, Pending Approval, Returned for Changes, Published.
+- Draft: Edit and Submit for Approval.
+- Pending Approval: View Status.
+- Returned for Changes: Edit and Resubmit.
+- Published: View and New Version.
+- Only Published templates are available for execution.
+- Governance notice says templates must be approved before use.
+
+No file-import feature, compliance policy badges, or invented policy numbering in v1.
+
+7.2 Checklist Builder — ENGLISH APPROVED / ARABIC APPROVED
+
+Purpose:
+Technicians create reusable procedure templates.
+
+General Information:
+- Checklist Title (required).
+- Category (required; organizes technical domain, not SLA routing).
+- Estimated Duration (optional).
+- Target Environment / Platform (optional).
+- Description (optional).
+
+Procedure Steps:
+- Multiple ordered steps.
+- Each step has title, full instructions/description, Required or Optional setting, and controls to edit/delete/reorder.
+- Reordering through drag/drop and/or move-up/move-down controls.
+- Add Step action.
+- At least a title and one step are required.
+- Save as Draft.
+- Submit for Approval.
+- Preview Output.
+- Auto-save may be shown.
+- No execution checkboxes in the Builder.
+- No Approve/Publish buttons for ordinary technicians.
+- Version History should be hidden/disabled for a brand-new draft and available for existing/published templates when appropriate.
+
+Example template: New SQL Server Setup.
+Example steps:
+1. Check computer requirements.
+2. Install SQL Server.
+3. Configure the database instance.
+4. Restore the database.
+5. Configure application connection.
+6. Test the system.
+
+7.2.a Additional agreed feature: instructional images per step
+
+This was agreed after the Builder screens were approved. It may be added during implementation without reopening the approved screenshots.
+- Every step may optionally have one or more instructional images.
+- Image demonstrates how to perform the step.
+- Other technicians can view it during execution.
+- Images are part of the template version and must be preserved with that version.
+- Do not confuse these with execution evidence photos/screenshots.
+- Add image attachment/preview/replace/remove support where appropriate.
+- Set safe upload limits and validate images during implementation.
+
+7.3 Approval Center — Approval Queue — ENGLISH APPROVED / ARABIC APPROVED
+
+Purpose:
+Authorized approvers find templates waiting for review.
+
+Features:
+- Search.
+- Filters: category, submitter, submission date, review status.
+- Pending-review count.
+- Published Library navigation.
+- Review Governance notice.
+- Table with checklist name/template ID, category, steps, submitted by, submitted date, status, action.
+- Review action opens the detailed Review Submission screen.
+- No direct Approve/Return buttons in the queue table.
+- Default queue sample contained four Pending Approval records out of 18 total submissions. All displayed counts/filters/rows must stay synchronized in actual implementation.
+- Resubmitted items may carry a secondary Resubmitted indicator while their main status is Pending Approval.
+- Do not include queue IDs, datacenter labels, SLA analytics, dual-review requirements, or compliance claims.
+
+7.4 Review Checklist Submission — ENGLISH APPROVED / ARABIC APPROVED
+
+Purpose:
+Authorized approver reads submitted template and decides whether to publish or return it.
+
+Layout:
+- Two-column workspace.
+- Checklist metadata and all procedure steps on one side.
+- Review decision, feedback, version history on the other.
+
+Sample approved queue-linked submission:
+- Checklist: New SQL Server Setup.
+- Template ID: TPL-DB-101.
+- Version: v1.0.
+- Submitted by: David K. / Senior Database Admin.
+- Submission date: Nov 18, 2026.
+- Time: 14:20 (UTC+3).
+- Category: Database Operations.
+- Target Environment: Windows Server 2022.
+- Estimated Duration: 45 mins.
+These values are fictional prototype data but were synchronized between queue and review screen.
+
+Reviewer can:
+- Approve & Publish Template (confirmation interaction).
+- Return for Changes (reviewer feedback required).
+
+Feedback is optional when approving and required when returning. The return message must refer to the actual submitter dynamically, not a hardcoded name. One authorized approver is sufficient. No direct reject/delete/dual-review requirement.
+
+Version History is displayed where appropriate. Do not duplicate metadata or add datacenter photos, pipeline diagrams, invented deadlines, SLA rules, or ISO boilerplate.
+
+7.5 Checklist Execution — ENGLISH APPROVED / ARABIC APPROVED
+
+Purpose:
+Technician performs a published template for a specific client and records what was done.
+
+Example design context:
+- Client: Client ABC Trading.
+- Client Code: CL-9042.
+- Checklist: New SQL Server Setup.
+- Template ID: TPL-DB-101.
+- Version: v1.0.
+- Technician: Tariq Al-Mansoor.
+- Status: In Progress.
+- Example progress: 3 of 6 steps completed (50%).
+
+Each step displays:
+- Step number, title, full instructions.
+- Required/Optional badge.
+- Completion checkbox.
+- Optional step-specific notes.
+- Optional execution evidence attachment.
+- Instructional images attached to the template step, if available.
+
+Sample step states in the approved design:
+- Steps 01–03: Completed with timestamps, elapsed time, technician logs, and evidence.
+- Step 04: Current Active Step.
+- Step 05: Pending Required.
+- Step 06: Optional and skippable.
+
+Rules:
+- Progress updates as steps are completed.
+- All required steps must be completed before Complete Procedure is enabled.
+- Optional steps may be skipped.
+- Save Progress keeps execution In Progress.
+- Complete Procedure asks for confirmation.
+- Stop Procedure requires a reason and preserves completed steps, notes, and evidence.
+- No approval/publishing controls on execution screen.
+- No automatic SQL execution, database restore, file transfer, general task assignment, SLA tracking, or AI.
+- Completed/Stopped execution appears in the relevant client's Checklist History.
+
+CRITICAL VERSION SNAPSHOT RULE:
+When an execution starts, preserve the exact template version, step text/instructions, and associated instructional images used at that moment. Later updates to the published template must not change an execution already in progress.
+
+7.6 Checklist implementation notes
+
+- Shared sidebar: full-height; on client-scoped execution pages highlight Clients, while library/builder/approval pages highlight Checklists/Approval Center as appropriate.
+- Badge labels and buttons should not wrap awkwardly.
+- English technical strings in Arabic must be directionally isolated.
+- Reverse directional arrows naturally for RTL.
+- Keep the dynamic submitter name in review helper text.
+- Remove English parenthetical helper text from Arabic labels (e.g. remove "(Mark Step as Completed)").
+- The Version History button must be hidden/disabled for a new template draft.
+- Add instructional images to builder/execution implementation as described above.
+
+======================================================================
+8. SCREEN INVENTORY — THE 24 SAVED SCREENSHOTS
+======================================================================
+
+The 24 images should correspond to the following 12 screen types, each with English and Arabic versions. The exact screenshot filenames have not been inspected, so the names below are suggested organization labels.
+
+CLIENT PROFILE AND DATA COLLECTION (4 screen types x 2 languages = 8 images)
+01. Client Profile Overview — English
+02. Client Profile Overview — Arabic RTL
+03. New Data Collection Form — English
+04. New Data Collection Form — Arabic RTL
+05. Data Collection Details — English
+06. Data Collection Details — Arabic RTL
+07. Data Collection History — English
+08. Data Collection History — Arabic RTL
+
+ACCESS CREDENTIALS (3 screen types x 2 languages = 6 images)
+09. Access Credentials Main Screen — English
+10. Access Credentials Main Screen — Arabic RTL
+11. Add New Credential Modal — English
+12. Add New Credential Modal — Arabic RTL
+13. Credential Details Modal — English
+14. Credential Details Modal — Arabic RTL
+
+CHECKLISTS (5 screen types x 2 languages = 10 images)
+15. Checklist Templates Library — English
+16. Checklist Templates Library — Arabic RTL
+17. Create Checklist Template / Builder — English
+18. Create Checklist Template / Builder — Arabic RTL
+19. Approval Center / Approval Queue — English
+20. Approval Center / Approval Queue — Arabic RTL
+21. Review Checklist Submission — English
+22. Review Checklist Submission — Arabic RTL
+23. Checklist Execution — English
+24. Checklist Execution — Arabic RTL
+
+TOTAL: 12 English designs + 12 Arabic RTL designs = 24 screenshots.
+
+Suggested folder organization:
+
+IT Support Hub Screenshots/
+  01 Client and Data Collection/
+    EN/
+    AR/
+  02 Access Credentials/
+    EN/
+    AR/
+  03 Checklists/
+    EN/
+    AR/
+
+Suggested filename examples:
+- 01_Client_Profile_EN.png
+- 01_Client_Profile_AR.png
+- 02_New_Data_Collection_EN.png
+- 02_New_Data_Collection_AR.png
+- 03_Data_Collection_Details_EN.png
+- 03_Data_Collection_Details_AR.png
+- 04_Data_Collection_History_EN.png
+- 04_Data_Collection_History_AR.png
+- 05_Access_Credentials_EN.png
+- 05_Access_Credentials_AR.png
+- 06_Add_Credential_EN.png
+- 06_Add_Credential_AR.png
+- 07_Credential_Details_EN.png
+- 07_Credential_Details_AR.png
+- 08_Checklist_Templates_EN.png
+- 08_Checklist_Templates_AR.png
+- 09_Checklist_Builder_EN.png
+- 09_Checklist_Builder_AR.png
+- 10_Approval_Queue_EN.png
+- 10_Approval_Queue_AR.png
+- 11_Review_Submission_EN.png
+- 11_Review_Submission_AR.png
+- 12_Checklist_Execution_EN.png
+- 12_Checklist_Execution_AR.png
+
+Keep only the final approved screenshot as the primary reference for each screen. Earlier drafts and rejected versions, if any, should be stored separately or clearly marked as drafts.
+
+======================================================================
+9. OTHER PLANNED MODULES — NOT DESIGNED YET
+======================================================================
+
+The following modules remain in the broader project scope but do not yet have approved UI designs in the progress recorded here.
+
+9.1 Dashboard
+
+A practical technician landing page with quick search and useful recent activity/shortcuts. Avoid decorative analytics overload.
+
+9.2 Technical Knowledge Center — CONFIRMED COMBINED MODULE; NOT DESIGNED YET
+
+Purpose:
+One searchable home for reusable technical documentation and known technical problems/solutions. It replaces the earlier idea of having separate Knowledge Base and Troubleshooting Library modules.
+
+Content types inside the center:
+
+A. Guides & Articles
+- Reusable technical guides, how-to articles, setup instructions, technical references, and standard operating procedures.
+- Examples: SQL Server installation, database restoration, new client computer configuration, ERP application installation, shared folder setup, and network configuration.
+- Typical information: title, summary, category, article body/steps, related software/system, tags, author/owner, last updated, attachments or instructional images, and publication status.
+
+B. Problems & Solutions
+- Specific recurring issues and their known solutions.
+- Typical information: problem title, category, symptoms/error message, possible causes, diagnostic checks, resolution steps, affected software/system, tags, attachments, author/owner, and review/update details.
+- Entries should distinguish confirmed fixes from possible causes or suggested diagnostic steps.
+
+Shared center capabilities:
+- One search experience across both content types, with filters for content type, category, software/system, and tags as appropriate.
+- Users can open a knowledge entry, see its content and attachments, and follow links to related entries, software/resources, SQL snippets, clients, or checklist templates when useful.
+- Define who can create, edit, review, and publish entries as part of the permissions matrix.
+- Do not create duplicate entries just to make the same information appear in both content types. Cross-link related material instead.
+
+Keep the distinction clear:
+- A guide explains a reusable process or topic.
+- A problem-and-solution entry explains a particular issue and how to diagnose/fix it.
+- A checklist is a separate approved template that technicians execute and whose completion is recorded. It may link to a guide or solution, but it is not another article type.
+
+9.3 Software & Tools
+
+Approved software and utilities:
+- Name/category/version/vendor.
+- Download link or approved internal location.
+- Installation notes.
+- Purpose/description.
+
+9.4 SQL Snippets
+
+Searchable collection of useful SQL commands:
+- Title/category.
+- Description.
+- Target database/system.
+- Risk level.
+- SQL code.
+- Parameters and precautions.
+
+Initial version should display commands for technicians to review and copy. Do not execute arbitrary SQL from the Hub in v1.
+
+9.5 User Management and Permissions
+
+Proposed roles:
+- Administrator.
+- Approver.
+- Technician.
+- Read-only user.
+
+Exact permission matrix and whether some roles can overlap still needs agreement. Enforce permissions on the server, not only by hiding frontend buttons. Permissions should also define who may create/edit/review/publish Technical Knowledge Center entries and checklist templates.
+
+9.6 Audit History
+
+Searchable records of important actions, especially credential reveal/copy/create/edit, knowledge-entry creation/edit/publication, checklist approval/return, and checklist execution events. Audit logs must be protected against normal users modifying them.
+
+9.7 Settings
+
+A settings area may be needed, but its exact scope should be defined rather than inventing unnecessary options.
+
+9.8 AI (future phase only)
+
+Possible later ideas:
+- Technical assistant that answers from approved internal knowledge and cites sources.
+- Documentation assistant that turns technician notes into a draft guide or problem-and-solution entry for review.
+AI is not part of v1 and must not access secrets or execute arbitrary SQL.
+
+======================================================================
+10. SECURITY AND DATA HANDLING RULES
+======================================================================
+
+These are project requirements and design constraints. They have not been implemented yet.
+
+Credentials:
+- Never store passwords as ordinary readable text.
+- Never return secrets in the initial credentials table API response.
+- Decrypt only after a server-side permission check and an explicit reveal/copy request.
+- Encrypt secrets at rest; transmit over HTTPS.
+- Keep encryption keys separate from the database using an approved key-management approach.
+- Audit reveal, copy, create, and edit operations server-side.
+- Use fictional data in design tools and demos.
+
+Client data locations and attachments:
+- Store only approved technical paths and metadata needed by technicians.
+- Restrict sensitive infrastructure details to authorized employees.
+- Do not make the Hub an unrestricted shared file repository.
+- Data collection records describe where data was saved; they do not automatically copy/transfer it.
+- Attachments should be stored outside a public static web directory and served through authenticated/authorized access.
+- Validate file type and size; use safe file names and appropriate retention rules.
+- Consider malware scanning and image re-encoding/metadata stripping for uploaded evidence/instruction images where suitable.
+
+Checklist records:
+- Preserve template version and instructional-image references when execution starts.
+- Keep execution evidence separate from template instructional images.
+- Record who did what, when, for which client and template version.
+- Required steps block completion; optional steps can be skipped.
+- Stopping requires a reason and preserves progress.
+
+General:
+- Use server-side authorization for every sensitive operation.
+- Do not rely on visual masking, hidden buttons, or frontend-only checks for security.
+- Do not claim external compliance certifications, HSM infrastructure, or security capabilities unless the company has actually implemented and verified them.
+
+======================================================================
+11. IMPORTANT IMPLEMENTATION NOTES TO CARRY FORWARD
+======================================================================
+
+Global UI:
+- Build one reusable application shell/sidebar rather than copying sidebar markup per screen.
+- Sidebar should fill the viewport height; Settings stays at the bottom while the page content scrolls.
+- Correct active navigation item depends on route/context.
+- Reuse approved breadcrumbs, top search, profile, buttons, tables, badges, and modal patterns.
+
+Bilingual:
+- Use a proper i18n/localization system rather than duplicating hardcoded pages.
+- Arabic layout uses RTL direction, but technical values must be isolated LTR.
+- Test mixed Arabic/English punctuation, parentheses, paths, extension names, IDs, and numbers.
+- Ensure long Arabic labels and English identifiers do not clip or wrap badly.
+
+Data correctness:
+- Avoid hardcoded counts, statuses, dates, and authors in the real application. The screenshots contain fictional sample data.
+- Counts and filters must be derived from the same underlying data so they cannot disagree.
+- Use consistent lifecycle states and distinguish record state from technical verification state.
+- Dynamic author/submitter names must come from the actual record, not hardcoded example names.
+- Dates and times should use a clear timezone policy; examples used UTC+3 for Saudi context.
+- Long IDs, hostnames, status badges, and action buttons should remain legible and on one line when appropriate.
+
+Checklist versioning:
+- Draft template changes must not affect published versions already in use.
+- Published template updates should create a new version rather than silently changing old versions.
+- Each execution references a fixed version snapshot, including its step instructions and instructional images.
+
+Credentials:
+- Hide secret values from list payloads entirely, not merely with CSS dots.
+- Audit copy as well as reveal.
+- Auto-hide revealed passwords after a short timeout (approximately 15–30 seconds was used in design discussions).
+- Clear revealed secret state when modal closes or user session ends.
+
+Non-blocking CSS/localization notes collected from reviews:
+- Use no-wrap for step count/status badges and action buttons where needed.
+- No-wrap for `New Version` and similar compact actions.
+- LTR isolation for technical tokens and file extensions in Arabic.
+- Arabic Review arrow direction should point naturally left.
+- Remove English parenthetical helper text left in Arabic translations.
+- Inline optional labels next to their field labels.
+- Include the shared breadcrumb component consistently.
+- Use actual record submitter dynamically in review helper text.
+- In credential table, usernames may be visually truncated if needed for layout, but copy must copy the full value; consider a tooltip/full details view.
+
+======================================================================
+12. ARCHITECTURE AND DEVELOPMENT STATUS
+======================================================================
+
+No application implementation has started based on the work recorded here.
+
+Not yet completed:
+- Final requirements specification.
+- Final database schema / ERD.
+- Backend API design.
+- Authentication and session implementation.
+- Role/permission matrix.
+- Secure credential-vault decision and implementation.
+- File/attachment storage design and permissions.
+- Final technology stack approval.
+- Hosting/server/OS/network decisions.
+- Backup and restore implementation/runbook.
+- Integration decisions with the existing company task/client system.
+- Implementation and testing.
+
+Previous architecture work:
+- Earlier planning included a detailed 21-entity draft ERD and a Revision 6 design with separate knowledge-article and troubleshooting entities, software/tools, client records, credentials-related ideas, SQL snippets, checklists, audit data, and a Support Case & Resolution Log.
+- The confirmed module structure now combines Guides & Articles and Problems & Solutions inside the Technical Knowledge Center. When revising the ERD, assess whether one shared KNOWLEDGE_ENTRIES table with a content_type (for example GUIDE_ARTICLE or PROBLEM_SOLUTION) plus any carefully justified type-specific fields is simpler than separate knowledge/troubleshooting tables. A shared category/tag model may also be appropriate. This is a design direction to evaluate, not an approved final schema.
+- The company already has a task-management system. Therefore, the earlier generic Support Case & Resolution Log should not be copied into the v1 design if it duplicates company tasks. Keep technical knowledge and structured checklist execution history instead.
+- Revision 7 refined the purpose, module structure, client information decisions, checklist approval and execution concepts, and AI postponement.
+- Revision 8 clarified the client-centered data collection and credential workflows.
+- This update confirms the combined Technical Knowledge Center structure and keeps Checklists separate.
+- The older 21-entity ERD is NOT the final approved database design. It must be revised against the approved screens and decisions before implementation. In particular, it needs to account for credential protection, data collection records/items/attachments, unified Technical Knowledge Center entries and their content types/tags/attachments, checklist templates/versions/steps/instructional images, approval decisions/comments, execution records/step completion/evidence, and appropriate relationships to users and clients. Avoid carrying separate legacy knowledge/troubleshooting entities forward without first justifying them.
+
+Technology stack and hosting:
+- No final stack or hosting environment has been approved in this handoff.
+- Do not assume proposed technology versions from earlier brainstorming are final.
+- Confirm with the company what server/OS, database instance, internal DNS, backup share, service accounts, and support responsibilities are available before locking the deployment design.
+
+======================================================================
+13. RECOMMENDED NEXT STEPS
+======================================================================
+
+Recommended order from this point:
+
+STEP 1 — Protect and organize the approved designs
+- Keep all 24 final screenshots.
+- Organize them into the three module folders described in Section 8.
+- Label EN and AR clearly.
+- Keep rejected drafts separate from approved screenshots.
+- Keep the latest Stitch design-system file (for example DESIGN.md) if available.
+
+STEP 2 — Finish the remaining module designs
+- Dashboard.
+- Technical Knowledge Center (one module with Guides & Articles and Problems & Solutions content types).
+- Software & Tools.
+- SQL Snippets.
+- Users & Permissions.
+- Audit History.
+- Settings, if required.
+Design each screen one at a time and create English plus Arabic RTL versions. Keep Checklists as a separate module; only update the shared sidebar on already-approved screens to replace the two old entries with Technical Knowledge Center where that sidebar is shown.
+
+STEP 3 — Consolidate requirements
+Create a screen inventory, field list, user workflows, roles/permissions, status definitions, validations, and business rules. Identify what information is managed in the existing company system versus the Hub.
+
+STEP 4 — Finalize architecture and database design
+Update the old draft ERD. Explain every table in plain language. Review relationships, versioning, attachment handling, auditability, data retention, credentials protection, and authorization before writing code.
+
+STEP 5 — Confirm company technical environment
+Confirm hosting/server OS, database version/instance, internal access, network/DNS, approved credential storage, backup location, service accounts, and restore responsibility.
+
+STEP 6 — Implementation planning
+Break work into manageable development phases, starting with authentication/application shell and core client structure, then data collection, credentials, checklists, the Technical Knowledge Center, software/SQL resources, and administration.
+
+STEP 7 — Build, test, and deploy
+Implement backend and frontend, test English/Arabic RTL, permissions, credential controls, data integrity, attachments, version snapshots, backups/restores, and real technician workflows before deployment.
+
+======================================================================
+14. WHAT IS COMPLETE VS. WHAT IS NOT
+======================================================================
+
+COMPLETE — DESIGN APPROVED IN ENGLISH AND ARABIC:
+- Client Profile Overview.
+- New Data Collection Form.
+- Data Collection Details.
+- Data Collection History.
+- Access Credentials main screen.
+- Add New Credential modal.
+- Credential Details modal.
+- Checklist Templates Library.
+- Checklist Builder.
+- Approval Queue.
+- Review Submission.
+- Checklist Execution.
+
+Total existing design inventory: 12 screen types x 2 languages = 24 saved screen images. Their page content/workflows remain approved; any screen showing the old two-item Knowledge Base/Troubleshooting sidebar needs only a targeted navigation update to the new Technical Knowledge Center item.
+
+AGREED BUT TO BE INCLUDED DURING IMPLEMENTATION:
+- Optional instructional images attached to individual checklist steps.
+- Correctly versioned instructional images preserved in executions.
+- Separate execution evidence images/screenshots.
+- Full-height shared sidebar and all route-specific active states, including the targeted navigation consolidation from the old two entries to Technical Knowledge Center.
+- Credential security and audit enforcement.
+- Dynamic counts, users, dates, statuses and submitter attribution.
+
+NOT YET DESIGNED / APPROVED:
+- Dashboard.
+- Technical Knowledge Center screens (Guides & Articles and Problems & Solutions). The module structure is confirmed, but detailed screens and content fields are not yet designed/approved.
+- Software & Tools screens.
+- SQL Snippets screens.
+- User Management / Permissions screens.
+- Audit History screens.
+- Settings screens (scope still to be defined).
+
+NOT IMPLEMENTED:
+- No production application.
+- No database or final ERD.
+- No backend APIs.
+- No authentication or authorization implementation.
+- No credential vault.
+- No file transfer or automatic backup feature.
+- No integrations.
+- No deployment.
+- No AI features.
+
+======================================================================
+15. HOW TO CONTINUE IN A NEW CHAT OR WITH ANOTHER AI
+======================================================================
+
+Use this document as the project handoff. The next assistant should:
+
+1. Treat the approved screens and decisions in this document as the current baseline.
+2. Not ask the user to repeat decisions already recorded here.
+3. Explain technical topics in beginner-friendly language and avoid unexplained jargon.
+4. Continue with the remaining module designs one screen at a time, not a large batch of screens. The Knowledge Base and Troubleshooting Library are now one Technical Knowledge Center with Guides & Articles and Problems & Solutions content types; Checklists remains separate.
+5. Ask Gemini to review screenshots when useful, but independently assess its comments against the agreed requirements.
+6. Do not reopen approved designs unless a real inconsistency or requirement gap is found.
+7. Keep a clear distinction between approved UI design, agreed requirements, implementation notes, and actual implemented features.
+8. Before coding, consolidate the architecture and revise the old ERD; do not treat the earlier 21-table draft as final.
+9. Treat passwords and client data as sensitive. Use fictional data in design/review tools only.
+10. Keep AI out of the initial version unless the user later changes that decision.
+
+END OF HANDOFF DOCUMENT

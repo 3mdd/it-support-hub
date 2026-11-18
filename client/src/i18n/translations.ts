@@ -1,0 +1,575 @@
+export type Language = 'EN' | 'AR';
+
+export interface AppTranslations {
+  app: {
+    brand: string;
+    subtitle: string;
+    searchPlaceholder: string;
+  };
+  nav: {
+    dashboard: string;
+    clients: string;
+    knowledgeCenter: string;
+    softwareTools: string;
+    sqlScripts: string;
+    checklists: string;
+    settings: string;
+  };
+  auth: {
+    signIn: string;
+    signInTitle: string;
+    signInSubtitle: string;
+    username: string;
+    usernamePlaceholder: string;
+    password: string;
+    passwordPlaceholder: string;
+    loginButton: string;
+    loggingIn: string;
+    logout: string;
+    quickFillTitle: string;
+    roleTechnician: string;
+    roleApprover: string;
+    roleAdmin: string;
+    roleViewer: string;
+    invalidCredentials: string;
+    devHint: string;
+  };
+  roles: {
+    ADMIN: string;
+    APPROVER: string;
+    TECHNICIAN: string;
+    READ_ONLY: string;
+  };
+  common: {
+    all: string;
+    active: string;
+    inactive: string;
+    status: string;
+    actions: string;
+    edit: string;
+    delete: string;
+    cancel: string;
+    save: string;
+    saving: string;
+    confirm: string;
+    loading: string;
+    search: string;
+    viewDetails: string;
+    copyPath: string;
+    copied: string;
+    printExport: string;
+    back: string;
+    optional: string;
+    required: string;
+    total: string;
+    date: string;
+    notes: string;
+    evidence: string;
+    download: string;
+  };
+  clients: {
+    title: string;
+    subtitle: string;
+    addClient: string;
+    editClient: string;
+    clientCode: string;
+    nameEn: string;
+    nameAr: string;
+    contactName: string;
+    contactPhone: string;
+    contactEmail: string;
+    location: string;
+    supportTier: string;
+    technicalNotes: string;
+    activeSupport: string;
+    inactiveSupport: string;
+    tabs: {
+      overview: string;
+      credentials: string;
+      dataCollection: string;
+      checklists: string;
+    };
+    overview: {
+      basicInfoTitle: string;
+      technicalNotesTitle: string;
+      recentCollectionsTitle: string;
+      recentActivitiesTitle: string;
+      noCollections: string;
+      noActivities: string;
+      newCollectionAction: string;
+    };
+  };
+  dataCollection: {
+    title: string;
+    newRecordTitle: string;
+    editRecordTitle: string;
+    recordDetailsTitle: string;
+    historyTitle: string;
+    recordId: string;
+    reason: string;
+    ticketRef: string;
+    technician: string;
+    collectedAt: string;
+    state: string;
+    stateDraft: string;
+    stateSaved: string;
+    verification: string;
+    statusNotChecked: string;
+    statusVerified: string;
+    statusFailed: string;
+    sourceDevice: string;
+    sourceOs: string;
+    sourceDomain: string;
+    sourceNotes: string;
+    destinationDevice: string;
+    destinationPath: string;
+    storageType: string;
+    storageTechnicianPc: string;
+    storageTeamPc: string;
+    storageSharedNetwork: string;
+    storageExternal: string;
+    storageOther: string;
+    custodian: string;
+    itemsCount: string;
+    totalVolume: string;
+    verificationNotes: string;
+    generalNotes: string;
+    sections: {
+      general: string;
+      source: string;
+      dataItems: string;
+      destination: string;
+      verification: string;
+      notes: string;
+    };
+    form: {
+      addItem: string;
+      removeItem: string;
+      itemName: string;
+      itemType: string;
+      itemDescription: string;
+      itemSourcePath: string;
+      itemEstimatedSize: string;
+      saveDraft: string;
+      saveRecord: string;
+      uploadEvidence: string;
+      uploadEvidenceHint: string;
+    };
+    history: {
+      filterReason: string;
+      filterTechnician: string;
+      filterVerification: string;
+      filterState: string;
+      filterDateRange: string;
+      continueDraft: string;
+      noRecordsMatch: string;
+      recordsCountLabel: string;
+      volumeArchivedLabel: string;
+    };
+    details: {
+      chainOfCustody: string;
+      inventoryTitle: string;
+      verificationSignOff: string;
+      evidenceAttachments: string;
+      revisionCount: string;
+      backToHistory: string;
+    };
+  };
+  placeholders: {
+    phaseNotice: string;
+    designedApprovedNotice: string;
+    plannedNotice: string;
+    readyNotice: string;
+    viewPrototypeScreenshots: string;
+  };
+  breadcrumbs: {
+    home: string;
+    clients: string;
+    dataCollection: string;
+    new: string;
+    edit: string;
+  };
+}
+
+export const translations: Record<Language, AppTranslations> = {
+  EN: {
+    app: {
+      brand: 'SupportHub',
+      subtitle: 'IT OPERATIONS',
+      searchPlaceholder: 'Search clients, tickets, or documentation...',
+    },
+    nav: {
+      dashboard: 'Dashboard',
+      clients: 'Clients',
+      knowledgeCenter: 'Technical Knowledge Center',
+      softwareTools: 'Software & Tools',
+      sqlScripts: 'SQL Scripts',
+      checklists: 'Checklists',
+      settings: 'Settings',
+    },
+    auth: {
+      signIn: 'Sign In',
+      signInTitle: 'Sign in to SupportHub',
+      signInSubtitle: 'Internal IT Operations & Technical Support Platform',
+      username: 'Username',
+      usernamePlaceholder: 'Enter your username',
+      password: 'Password',
+      passwordPlaceholder: 'Enter your password',
+      loginButton: 'Sign In',
+      loggingIn: 'Authenticating...',
+      logout: 'Sign Out',
+      quickFillTitle: 'Local Dev Quick Fill (Password: SupportHub@2026)',
+      roleTechnician: 'Technician',
+      roleApprover: 'Approver',
+      roleAdmin: 'Admin',
+      roleViewer: 'Auditor (Read-Only)',
+      invalidCredentials: 'Invalid username or password',
+      devHint: 'Default password for all seeded accounts: SupportHub@2026',
+    },
+    roles: {
+      ADMIN: 'Administrator',
+      APPROVER: 'Authorized Approver',
+      TECHNICIAN: 'Lead Tech',
+      READ_ONLY: 'Auditor',
+    },
+    common: {
+      all: 'All',
+      active: 'Active',
+      inactive: 'Inactive',
+      status: 'Status',
+      actions: 'Actions',
+      edit: 'Edit',
+      delete: 'Delete',
+      cancel: 'Cancel',
+      save: 'Save',
+      saving: 'Saving...',
+      confirm: 'Confirm',
+      loading: 'Loading...',
+      search: 'Search...',
+      viewDetails: 'View Details',
+      copyPath: 'Copy Path',
+      copied: 'Copied!',
+      printExport: 'Print / Export Summary',
+      back: 'Back',
+      optional: 'Optional',
+      required: 'Required',
+      total: 'Total',
+      date: 'Date',
+      notes: 'Notes',
+      evidence: 'Evidence',
+      download: 'Download',
+    },
+    clients: {
+      title: 'Clients',
+      subtitle: 'Technical client records, infrastructure profiles, and technical history',
+      addClient: 'Add New Client',
+      editClient: 'Edit Client',
+      clientCode: 'Client Code',
+      nameEn: 'Client Name (EN)',
+      nameAr: 'Client Name (AR)',
+      contactName: 'Contact Person',
+      contactPhone: 'Contact Phone',
+      contactEmail: 'Contact Email',
+      location: 'Location / City',
+      supportTier: 'Support Tier Target',
+      technicalNotes: 'Technical Notes & Infrastructure Facts',
+      activeSupport: 'Active Support',
+      inactiveSupport: 'Inactive Support',
+      tabs: {
+        overview: 'Overview',
+        credentials: 'Access Credentials',
+        dataCollection: 'Data Collection',
+        checklists: 'Checklists',
+      },
+      overview: {
+        basicInfoTitle: 'Basic Client Information',
+        technicalNotesTitle: 'Technical Notes',
+        recentCollectionsTitle: 'Recent Data Collection Records',
+        recentActivitiesTitle: 'Recent Technical Activities',
+        noCollections: 'No data collection records yet for this client.',
+        noActivities: 'No technical activities logged recently.',
+        newCollectionAction: 'New Data Collection',
+      },
+    },
+    dataCollection: {
+      title: 'Data Collection',
+      newRecordTitle: 'New Data Collection Record',
+      editRecordTitle: 'Edit Data Collection Record',
+      recordDetailsTitle: 'Data Collection Details',
+      historyTitle: 'Data Collection History',
+      recordId: 'Record ID',
+      reason: 'Reason / Purpose',
+      ticketRef: 'Ticket / Task Ref',
+      technician: 'Technician',
+      collectedAt: 'Collected At',
+      state: 'State',
+      stateDraft: 'Draft',
+      stateSaved: 'Saved',
+      verification: 'Verification',
+      statusNotChecked: 'Not Checked',
+      statusVerified: 'Verified',
+      statusFailed: 'Failed',
+      sourceDevice: 'Source Device',
+      sourceOs: 'Operating System',
+      sourceDomain: 'Domain / Subnet',
+      sourceNotes: 'Source Device Notes',
+      destinationDevice: 'Destination Device',
+      destinationPath: 'Exact Destination Folder Path',
+      storageType: 'Storage Location Type',
+      storageTechnicianPc: "Technician's PC",
+      storageTeamPc: 'Support-Team PC',
+      storageSharedNetwork: 'Shared Network Storage',
+      storageExternal: 'External Storage Drive',
+      storageOther: 'Other Approved Storage',
+      custodian: 'Custodian Tech / Team',
+      itemsCount: 'Items',
+      totalVolume: 'Archived Volume',
+      verificationNotes: 'Verification Notes',
+      generalNotes: 'Additional Notes',
+      sections: {
+        general: '1. General Information',
+        source: '2. Source Device',
+        dataItems: '3. Data Collected',
+        destination: '4. Destination / Storage Location',
+        verification: '5. Backup Verification',
+        notes: '6. Additional Notes',
+      },
+      form: {
+        addItem: 'Add Collected Item',
+        removeItem: 'Remove Item',
+        itemName: 'Item Name / Type',
+        itemType: 'Category / Extension',
+        itemDescription: 'Description / Purpose',
+        itemSourcePath: 'Original Source Path (on Source Device)',
+        itemEstimatedSize: 'Estimated Size',
+        saveDraft: 'Save as Draft',
+        saveRecord: 'Save Data Collection Record',
+        uploadEvidence: 'Attach Verification Evidence (PNG, JPG, WebP, PDF)',
+        uploadEvidenceHint: 'Max 10 MB. Outside static web root with SHA-256 integrity hash.',
+      },
+      history: {
+        filterReason: 'Filter Reason',
+        filterTechnician: 'Filter Technician',
+        filterVerification: 'Verification Status',
+        filterState: 'Record State',
+        filterDateRange: 'Date Range',
+        continueDraft: 'Continue Draft',
+        noRecordsMatch: 'No data collection records match the selected filters.',
+        recordsCountLabel: 'Total Records',
+        volumeArchivedLabel: 'Total Archived Volume',
+      },
+      details: {
+        chainOfCustody: 'Chain of Custody & Context',
+        inventoryTitle: 'Data Collected Inventory',
+        verificationSignOff: 'Integrity Verification & Technician Sign-off',
+        evidenceAttachments: 'Verification Evidence Attachments',
+        revisionCount: 'Revision',
+        backToHistory: 'Back to Data Collection History',
+      },
+    },
+    placeholders: {
+      phaseNotice: 'Phase Status',
+      designedApprovedNotice: 'UI Approved in English & Arabic — Awaiting Phase 2 implementation.',
+      plannedNotice: 'Future Module — Database schema prepared; UI to be designed in later phase.',
+      readyNotice: 'Authentication and Application Shell are active and ready.',
+      viewPrototypeScreenshots: 'Reference approved screens in docs/screenshots/',
+    },
+    breadcrumbs: {
+      home: 'SupportHub',
+      clients: 'Clients',
+      dataCollection: 'Data Collection',
+      new: 'New Record',
+      edit: 'Edit Record',
+    },
+  },
+  AR: {
+    app: {
+      brand: 'SupportHub',
+      subtitle: 'عمليات تقنية المعلومات',
+      searchPlaceholder: 'ابحث عن العملاء أو التذاكر أو التوثيق...',
+    },
+    nav: {
+      dashboard: 'لوحة التحكم',
+      clients: 'العملاء',
+      knowledgeCenter: 'مركز المعرفة التقنية',
+      softwareTools: 'البرامج والأدوات',
+      sqlScripts: 'نصوص SQL',
+      checklists: 'قوائم التحقق',
+      settings: 'الإعدادات',
+    },
+    auth: {
+      signIn: 'تسجيل الدخول',
+      signInTitle: 'تسجيل الدخول إلى SupportHub',
+      signInSubtitle: 'المنصة الداخلية لعمليات تقنية المعلومات والدعم الفني',
+      username: 'اسم المستخدم',
+      usernamePlaceholder: 'أدخل اسم المستخدم',
+      password: 'كلمة المرور',
+      passwordPlaceholder: 'أدخل كلمة المرور',
+      loginButton: 'دخول',
+      loggingIn: 'جارٍ التحقق...',
+      logout: 'تسجيل الخروج',
+      quickFillTitle: 'تعبئة سريعة لبيئة التطوير (كلمة المرور: SupportHub@2026)',
+      roleTechnician: 'فني',
+      roleApprover: 'معتمد',
+      roleAdmin: 'مدير النظام',
+      roleViewer: 'مراقب (قراءة فقط)',
+      invalidCredentials: 'اسم المستخدم أو كلمة المرور غير صحيحة',
+      devHint: 'كلمة المرور الافتراضية لجميع الحسابات: SupportHub@2026',
+    },
+    roles: {
+      ADMIN: 'مدير النظام',
+      APPROVER: 'معتمد إجراءات',
+      TECHNICIAN: 'فني رئيسي',
+      READ_ONLY: 'مراقب تدقيق',
+    },
+    common: {
+      all: 'الكل',
+      active: 'نشط',
+      inactive: 'غير نشط',
+      status: 'الحالة',
+      actions: 'الإجراءات',
+      edit: 'تعديل',
+      delete: 'حذف',
+      cancel: 'إلغاء',
+      save: 'حفظ',
+      saving: 'جارٍ الحفظ...',
+      confirm: 'تأكيد',
+      loading: 'جارٍ التحميل...',
+      search: 'بحث...',
+      viewDetails: 'عرض التفاصيل',
+      copyPath: 'نسخ المسار',
+      copied: 'تم النسخ!',
+      printExport: 'طباعة / تصدير الملخص',
+      back: 'رجوع',
+      optional: 'اختياري',
+      required: 'إلزامي',
+      total: 'الإجمالي',
+      date: 'التاريخ',
+      notes: 'الملاحظات',
+      evidence: 'الإثباتات',
+      download: 'تنزيل',
+    },
+    clients: {
+      title: 'العملاء',
+      subtitle: 'السجلات الفنية للعملاء، ملفات البنية التحتية، والتاريخ التقني',
+      addClient: 'إضافة عميل جديد',
+      editClient: 'تعديل بيانات العميل',
+      clientCode: 'رمز العميل',
+      nameEn: 'اسم العميل (EN)',
+      nameAr: 'اسم العميل (AR)',
+      contactName: 'الشخص المسؤول',
+      contactPhone: 'هاتف التواصل',
+      contactEmail: 'البريد الإلكتروني',
+      location: 'الموقع / المدينة',
+      supportTier: 'مستوى هدف الاستجابة',
+      technicalNotes: 'الملاحظات التقنية وبيانات البنية التحتية',
+      activeSupport: 'دعم نشط',
+      inactiveSupport: 'دعم متوقف',
+      tabs: {
+        overview: 'نظرة عامة',
+        credentials: 'بيانات الاعتماد',
+        dataCollection: 'جمع البيانات',
+        checklists: 'قوائم التحقق',
+      },
+      overview: {
+        basicInfoTitle: 'المعلومات الأساسية للعميل',
+        technicalNotesTitle: 'الملاحظات الفنية',
+        recentCollectionsTitle: 'أحدث سجلات جمع البيانات',
+        recentActivitiesTitle: 'الأنشطة الفنية الأخيرة',
+        noCollections: 'لا توجد سجلات جمع بيانات لهذا العميل حتى الآن.',
+        noActivities: 'لا توجد أنشطة فنية مسجلة مؤخراً.',
+        newCollectionAction: 'سجل جمع بيانات جديد',
+      },
+    },
+    dataCollection: {
+      title: 'جمع البيانات',
+      newRecordTitle: 'سجل جمع بيانات جديد',
+      editRecordTitle: 'تعديل سجل جمع البيانات',
+      recordDetailsTitle: 'تفاصيل جمع البيانات',
+      historyTitle: 'سجل جمع البيانات',
+      recordId: 'معرف السجل',
+      reason: 'السبب / الغرض',
+      ticketRef: 'مرجع التذكرة / المهمة',
+      technician: 'الفني المسؤول',
+      collectedAt: 'تاريخ الجمع',
+      state: 'حالة السجل',
+      stateDraft: 'مسودة',
+      stateSaved: 'محفوظ',
+      verification: 'التحقق الفني',
+      statusNotChecked: 'لم يُفحص',
+      statusVerified: 'تم التحقق',
+      statusFailed: 'فشل الفحص',
+      sourceDevice: 'الجهاز المصدر',
+      sourceOs: 'نظام التشغيل',
+      sourceDomain: 'النطاق / الشبكة',
+      sourceNotes: 'ملاحظات الجهاز المصدر',
+      destinationDevice: 'جهاز التخزين الوجهة',
+      destinationPath: 'المسار الدقيق لمجلد الحفظ',
+      storageType: 'نوع وسيط التخزين',
+      storageTechnicianPc: 'حاسوب الفني',
+      storageTeamPc: 'حاسوب فريق الدعم',
+      storageSharedNetwork: 'مساحة تخزين شبكية مشتركة',
+      storageExternal: 'وحدة تخزين خارجية',
+      storageOther: 'موقع تخزين معتمد آخر',
+      custodian: 'الفني / الفريق المسؤول عن النسخة',
+      itemsCount: 'العناصر',
+      totalVolume: 'الحجم المؤرشف',
+      verificationNotes: 'ملاحظات التحقق',
+      generalNotes: 'ملاحظات إضافية',
+      sections: {
+        general: '1. المعلومات العامة',
+        source: '2. الجهاز المصدر',
+        dataItems: '3. البيانات المجمعة',
+        destination: '4. وجهة التخزين',
+        verification: '5. التحقق من النسخة الاحتياطية',
+        notes: '6. ملاحظات إضافية',
+      },
+      form: {
+        addItem: 'إضافة عنصر مجمع',
+        removeItem: 'حذف العنصر',
+        itemName: 'اسم العنصر / نوعه',
+        itemType: 'التصنيف / الامتداد',
+        itemDescription: 'الوصف / الغرض',
+        itemSourcePath: 'المسار الأصلي على الجهاز المصدر',
+        itemEstimatedSize: 'الحجم التقديري',
+        saveDraft: 'حفظ كمسودة',
+        saveRecord: 'حفظ سجل جمع البيانات',
+        uploadEvidence: 'إرفاق إثبات التحقق (PNG, JPG, WebP, PDF)',
+        uploadEvidenceHint: 'الحجم الأقصى 10 ميغابايت. خارج مجلد الويب مع تجزئة SHA-256.',
+      },
+      history: {
+        filterReason: 'تصفية حسب السبب',
+        filterTechnician: 'تصفية حسب الفني',
+        filterVerification: 'حالة التحقق',
+        filterState: 'حالة السجل',
+        filterDateRange: 'النطاق الزمني',
+        continueDraft: 'متابعة المسودة',
+        noRecordsMatch: 'لا توجد سجلات جمع بيانات مطابقة للفلاتر المحددة.',
+        recordsCountLabel: 'إجمالي السجلات',
+        volumeArchivedLabel: 'إجمالي الحجم المؤرشف',
+      },
+      details: {
+        chainOfCustody: 'سلسلة العهدة والسياق العام',
+        inventoryTitle: 'جرد البيانات المجمعة',
+        verificationSignOff: 'التحقق من السلامة واعتماد الفني',
+        evidenceAttachments: 'مرفقات إثبات التحقق',
+        revisionCount: 'المراجعة',
+        backToHistory: 'العودة إلى سجل جمع البيانات',
+      },
+    },
+    placeholders: {
+      phaseNotice: 'حالة المرحلة',
+      designedApprovedNotice: 'واجهة معتمدة باللغتين الإنجليزية والعربية — بانتظار تنفيذ المرحلة القادمة.',
+      plannedNotice: 'وحدة مستقبلية — تم تجهيز مخطط قاعدة البيانات؛ سيتم تصميم الواجهة في مرحلة لاحقة.',
+      readyNotice: 'المصادقة والإطار العام للتطبيق نشطان وجاهزان.',
+      viewPrototypeScreenshots: 'راجع التصاميم المعتمدة في docs/screenshots/',
+    },
+    breadcrumbs: {
+      home: 'SupportHub',
+      clients: 'العملاء',
+      dataCollection: 'جمع البيانات',
+      new: 'سجل جديد',
+      edit: 'تعديل السجل',
+    },
+  },
+};

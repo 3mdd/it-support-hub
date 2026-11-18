@@ -1,0 +1,473 @@
+// =====================================================================
+// IT Support Hub - Official Prisma Schema
+// Database Engine: Microsoft SQL Server 2022 / 2017+
+// Collation Target: Arabic_100_CI_AS
+// Primary Key Strategy: uniqueidentifier with NEWSEQUENTIALID()
+// Baseline: docs/IT_Support_Hub_Project_Handoff_Updated.txt
+// Note: SQL Server connector does not support native enums.
+// Allowed values are typed in shared/index.ts and enforced via application validation.
+// =====================================================================
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ---------------------------------------------------------------------
+// USERS, SESSIONS & AUDIT LOGS
+// ---------------------------------------------------------------------
+
+model User {
+  id                String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  username          String   @unique @db.NVarChar(100)
+  email             String   @unique @db.NVarChar(255)
+  passwordHash      String   @db.NVarChar(255) // Argon2id hash
+  fullNameEn        String   @db.NVarChar(150)
+  fullNameAr        String   @db.NVarChar(150)
+  role              String   @default("TECHNICIAN") @db.NVarChar(50) // ADMIN, APPROVER, TECHNICIAN, READ_ONLY
+  preferredLanguage String   @default("EN") @db.NVarChar(10) // EN, AR
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  sessions                   Session[]
+  auditLogs                  AuditLog[]
+  dataCollections            DataCollectionRecord[]
+  uploadedAttachments        DataCollectionAttachment[]
+  createdCredentials         ClientCredential[]           @relation("CredentialCreatedBy")
+  updatedCredentials         ClientCredential[]           @relation("CredentialUpdatedBy")
+  createdTemplates           ChecklistTemplate[]          @relation("TemplateCreatedBy")
+  submittedTemplateVersions  ChecklistTemplateVersion[]   @relation("VersionSubmittedBy")
+  reviewedTemplateVersions   ChecklistTemplateVersion[]   @relation("VersionReviewedBy")
+  checklistExecutions        ChecklistExecution[]         @relation("ExecutionBy")
+  uploadedExecutionEvidences ChecklistExecutionEvidence[]
+  authoredKnowledgeEntries   KnowledgeEntry[]             @relation("KnowledgeAuthor")
+  reviewedKnowledgeEntries   KnowledgeEntry[]             @relation("KnowledgeReviewer")
+
+  @@map("users")
+}
+
+model Session {
+  id                String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  userId            String   @db.UniqueIdentifier
+  tokenHash         String   @unique @db.NVarChar(128) // SHA-256 hash of session token
+  expiresAt         DateTime
+  absoluteExpiresAt DateTime
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("sessions")
+}
+
+model AuditLog {
+  id         String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  userId     String?  @db.UniqueIdentifier
+  action     String   @db.NVarChar(100) // CREDENTIAL_REVEAL, CREDENTIAL_COPY, CHECKLIST_APPROVE, etc.
+  entityType String   @db.NVarChar(100) // ClientCredential, ChecklistTemplateVersion, etc.
+  entityId   String?  @db.NVarChar(100) // UUID of targeted record
+  clientId   String?  @db.UniqueIdentifier
+  details    String?  @db.NVarChar(Max) // JSON or contextual metadata
+  ipAddress  String?  @db.NVarChar(50)
+  userAgent  String?  @db.NVarChar(500)
+  createdAt  DateTime @default(now())
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  client Client? @relation(fields: [clientId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([clientId])
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------
+// CLIENTS (Lightweight Technical Profile)
+// ---------------------------------------------------------------------
+
+model Client {
+  id             String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  code           String   @unique @db.NVarChar(50) // e.g. "CL-9042"
+  nameEn         String   @db.NVarChar(200)
+  nameAr         String   @db.NVarChar(200)
+  contactName    String?  @db.NVarChar(150)
+  contactPhone   String?  @db.NVarChar(50)
+  contactEmail   String?  @db.NVarChar(255)
+  location       String?  @db.NVarChar(255)
+  supportTier    String?  @db.NVarChar(100) // e.g. "Tier 1 - 4-hour response"
+  technicalNotes String?  @db.NVarChar(Max)
+  isActive       Boolean  @default(true)
+  isDeleted      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  auditLogs           AuditLog[]
+  dataCollections     DataCollectionRecord[]
+  credentials         ClientCredential[]
+  checklistExecutions ChecklistExecution[]
+
+  @@map("clients")
+}
+
+// ---------------------------------------------------------------------
+// MODULE 1: DATA COLLECTION
+// ---------------------------------------------------------------------
+
+model DataCollectionRecord {
+  id                    String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  recordCode            String   @unique @db.NVarChar(50) // e.g. "DC-2026-0001"
+  clientId              String   @db.UniqueIdentifier
+  technicianId          String   @db.UniqueIdentifier
+  reason                String   @db.NVarChar(255) // HDD replacement, PC format, backup, etc.
+  externalTicketRef     String?  @db.NVarChar(100) // Optional ticket reference
+  recordState           String   @default("DRAFT") @db.NVarChar(50) // DRAFT, SAVED
+  verificationStatus    String   @default("NOT_CHECKED") @db.NVarChar(50) // NOT_CHECKED, VERIFIED, FAILED
+  verificationNotes     String?  @db.NVarChar(Max)
+  sourceDeviceName      String   @db.NVarChar(150)
+  sourceOs              String?  @db.NVarChar(100)
+  sourceDomainOrEnv     String?  @db.NVarChar(150)
+  sourceNotes           String?  @db.NVarChar(Max)
+  storageType           String   @default("SHARED_NETWORK") @db.NVarChar(50) // TECHNICIAN_PC, SUPPORT_TEAM_PC, SHARED_NETWORK, EXTERNAL_STORAGE, OTHER
+  destinationDeviceName String   @db.NVarChar(150)
+  destinationFolderPath String   @db.NVarChar(1000)
+  custodianNameOrTeam   String   @db.NVarChar(150)
+  generalNotes          String?  @db.NVarChar(Max)
+  revisionCount         Int      @default(1)
+  collectedAt           DateTime @default(now())
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  client      Client                     @relation(fields: [clientId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  technician  User                       @relation(fields: [technicianId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  items       DataCollectionItem[]
+  attachments DataCollectionAttachment[]
+
+  @@index([clientId])
+  @@index([technicianId])
+  @@index([recordState])
+  @@index([verificationStatus])
+  @@map("data_collection_records")
+}
+
+model DataCollectionItem {
+  id                   String  @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  recordId             String  @db.UniqueIdentifier
+  itemName             String  @db.NVarChar(200)
+  itemType             String  @db.NVarChar(100)
+  description          String? @db.NVarChar(500)
+  originalSourcePath   String  @db.NVarChar(1000) // Specific path per collected item
+  estimatedSizeBytes   BigInt?
+  estimatedSizeDisplay String? @db.NVarChar(50) // Informational, e.g. "48.2 GB"
+  sortOrder            Int     @default(0)
+
+  record DataCollectionRecord @relation(fields: [recordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([recordId])
+  @@map("data_collection_items")
+}
+
+model DataCollectionAttachment {
+  id               String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  recordId         String   @db.UniqueIdentifier
+  uploadedById     String   @db.UniqueIdentifier
+  originalFilename String   @db.NVarChar(255)
+  storedFilename   String   @unique @db.NVarChar(255) // UUID.ext
+  relativePath     String   @db.NVarChar(1000) // Path outside static web root
+  mimeType         String   @db.NVarChar(100)
+  fileSizeBytes    BigInt
+  sha256Hash       String   @db.NVarChar(64)
+  createdAt        DateTime @default(now())
+
+  record     DataCollectionRecord @relation(fields: [recordId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  uploadedBy User                 @relation(fields: [uploadedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([recordId])
+  @@index([uploadedById])
+  @@map("data_collection_attachments")
+}
+
+// ---------------------------------------------------------------------
+// MODULE 2: ACCESS CREDENTIALS (ENCRYPTED VAULT)
+// ---------------------------------------------------------------------
+
+model ClientCredential {
+  id                String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  clientId          String   @db.UniqueIdentifier
+  systemName        String   @db.NVarChar(150)
+  username          String   @db.NVarChar(150)
+  encryptedPassword String   @db.NVarChar(Max) // AES-256-GCM ciphertext
+  encryptionIv      String   @db.NVarChar(64) // Initialization Vector
+  encryptionAuthTag String   @db.NVarChar(64) // GCM Authentication Tag
+  keyVersion        String   @default("v1") @db.NVarChar(20)
+  serverOrUrl       String   @db.NVarChar(500)
+  purpose           String   @db.NVarChar(255)
+  additionalNotes   String?  @db.NVarChar(Max)
+  createdById       String   @db.UniqueIdentifier
+  updatedById       String   @db.UniqueIdentifier
+  isDeleted         Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  client    Client @relation(fields: [clientId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdBy User   @relation("CredentialCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  updatedBy User   @relation("CredentialUpdatedBy", fields: [updatedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([clientId])
+  @@index([isDeleted])
+  @@map("client_credentials")
+}
+
+// ---------------------------------------------------------------------
+// MODULE 3: CHECKLISTS
+// ---------------------------------------------------------------------
+
+model ChecklistTemplate {
+  id           String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  templateCode String   @unique @db.NVarChar(50) // e.g. "TPL-DB-101"
+  category     String   @db.NVarChar(100)
+  createdById  String   @db.UniqueIdentifier
+  isArchived   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  createdBy User                       @relation("TemplateCreatedBy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  versions  ChecklistTemplateVersion[]
+
+  @@index([category])
+  @@index([isArchived])
+  @@map("checklist_templates")
+}
+
+model ChecklistTemplateVersion {
+  id                       String    @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  templateId               String    @db.UniqueIdentifier
+  versionNumber            String    @db.NVarChar(20) // e.g. "1.0", "1.1"
+  title                    String    @db.NVarChar(200)
+  description              String?   @db.NVarChar(Max)
+  targetEnvironment        String?   @db.NVarChar(150)
+  estimatedDurationMinutes Int?
+  status                   String    @default("DRAFT") @db.NVarChar(50) // DRAFT, PENDING_APPROVAL, RETURNED_FOR_CHANGES, PUBLISHED, SUPERSEDED
+  isResubmitted            Boolean   @default(false)
+  submittedById            String?   @db.UniqueIdentifier
+  submittedAt              DateTime?
+  reviewedById             String?   @db.UniqueIdentifier
+  reviewedAt               DateTime?
+  reviewerComments         String?   @db.NVarChar(Max)
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  template    ChecklistTemplate       @relation(fields: [templateId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  submittedBy User?                   @relation("VersionSubmittedBy", fields: [submittedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reviewedBy  User?                   @relation("VersionReviewedBy", fields: [reviewedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  steps       ChecklistTemplateStep[]
+  executions  ChecklistExecution[]
+
+  @@unique([templateId, versionNumber])
+  @@index([status])
+  @@index([submittedById])
+  @@index([reviewedById])
+  @@map("checklist_template_versions")
+}
+
+model ChecklistTemplateStep {
+  id                String  @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  templateVersionId String  @db.UniqueIdentifier
+  stepOrder         Int
+  title             String  @db.NVarChar(255)
+  instructions      String  @db.NVarChar(Max)
+  isRequired        Boolean @default(true)
+
+  templateVersion     ChecklistTemplateVersion        @relation(fields: [templateVersionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  instructionalImages ChecklistStepInstructionImage[]
+  executionSteps      ChecklistExecutionStep[]
+
+  @@index([templateVersionId, stepOrder])
+  @@map("checklist_template_steps")
+}
+
+model ChecklistStepInstructionImage {
+  id               String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  stepId           String   @db.UniqueIdentifier
+  originalFilename String   @db.NVarChar(255)
+  storedFilename   String   @unique @db.NVarChar(255)
+  relativePath     String   @db.NVarChar(1000)
+  mimeType         String   @db.NVarChar(100)
+  fileSizeBytes    BigInt
+  sha256Hash       String   @db.NVarChar(64)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  step ChecklistTemplateStep @relation(fields: [stepId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([stepId])
+  @@map("checklist_step_instruction_images")
+}
+
+model ChecklistExecution {
+  id                   String    @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  executionCode        String    @unique @db.NVarChar(50) // e.g. "EX-2026-0042"
+  clientId             String    @db.UniqueIdentifier
+  templateVersionId    String    @db.UniqueIdentifier
+  executedById         String    @db.UniqueIdentifier
+  status               String    @default("IN_PROGRESS") @db.NVarChar(50) // IN_PROGRESS, COMPLETED, STOPPED
+  stopReason           String?   @db.NVarChar(Max) // Mandatory when stopped
+  startedAt            DateTime  @default(now())
+  completedOrStoppedAt DateTime?
+  updatedAt            DateTime  @updatedAt
+
+  client          Client                   @relation(fields: [clientId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  templateVersion ChecklistTemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  executedBy      User                     @relation("ExecutionBy", fields: [executedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  executionSteps  ChecklistExecutionStep[]
+
+  @@index([clientId])
+  @@index([templateVersionId])
+  @@index([executedById])
+  @@index([status])
+  @@map("checklist_executions")
+}
+
+model ChecklistExecutionStep {
+  id                   String    @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  executionId          String    @db.UniqueIdentifier
+  templateStepId       String?   @db.UniqueIdentifier // Nullable reference to original template step
+  stepOrder            Int
+  titleSnapshot        String    @db.NVarChar(255) // Frozen at execution start
+  instructionsSnapshot String    @db.NVarChar(Max) // Frozen at execution start
+  isRequiredSnapshot   Boolean // Frozen at execution start
+  status               String    @default("PENDING") @db.NVarChar(50) // PENDING, COMPLETED, SKIPPED
+  technicianNotes      String?   @db.NVarChar(Max)
+  completedAt          DateTime?
+  elapsedSeconds       Int?
+
+  execution    ChecklistExecution           @relation(fields: [executionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  templateStep ChecklistTemplateStep?       @relation(fields: [templateStepId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  evidences    ChecklistExecutionEvidence[]
+
+  @@index([executionId, stepOrder])
+  @@index([templateStepId])
+  @@map("checklist_execution_steps")
+}
+
+model ChecklistExecutionEvidence {
+  id               String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  executionStepId  String   @db.UniqueIdentifier
+  uploadedById     String   @db.UniqueIdentifier
+  originalFilename String   @db.NVarChar(255)
+  storedFilename   String   @unique @db.NVarChar(255)
+  relativePath     String   @db.NVarChar(1000)
+  mimeType         String   @db.NVarChar(100)
+  fileSizeBytes    BigInt
+  sha256Hash       String   @db.NVarChar(64)
+  createdAt        DateTime @default(now())
+
+  executionStep ChecklistExecutionStep @relation(fields: [executionStepId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  uploadedBy    User                   @relation(fields: [uploadedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([executionStepId])
+  @@index([uploadedById])
+  @@map("checklist_execution_evidences")
+}
+
+// ---------------------------------------------------------------------
+// PLANNED MODULES (Technical Knowledge Center, Software, SQL Scripts)
+// ---------------------------------------------------------------------
+
+model KnowledgeEntry {
+  id              String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  entryCode       String   @unique @db.NVarChar(50) // e.g. "KB-1001" or "PRB-2001"
+  entryType       String   @db.NVarChar(50) // GUIDE_ARTICLE or PROBLEM_SOLUTION
+  category        String   @db.NVarChar(100)
+  title           String   @db.NVarChar(255)
+  summary         String?  @db.NVarChar(500)
+  bodyMarkdown    String?  @db.NVarChar(Max) // Guide / Article procedural content
+  symptoms        String?  @db.NVarChar(Max) // Problem & Solution symptom description
+  possibleCauses  String?  @db.NVarChar(Max) // Problem & Solution root causes
+  diagnosticSteps String?  @db.NVarChar(Max) // Problem & Solution diagnosis checks
+  resolutionSteps String?  @db.NVarChar(Max) // Problem & Solution tested fix
+  affectedSystem  String?  @db.NVarChar(150)
+  status          String   @default("DRAFT") @db.NVarChar(50) // DRAFT, PUBLISHED, ARCHIVED
+  authorId        String   @db.UniqueIdentifier
+  reviewedById    String?  @db.UniqueIdentifier
+  isDeleted       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  author     User                @relation("KnowledgeAuthor", fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reviewedBy User?               @relation("KnowledgeReviewer", fields: [reviewedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tags       KnowledgeEntryTag[]
+
+  @@index([entryType])
+  @@index([category])
+  @@index([status])
+  @@index([isDeleted])
+  @@map("knowledge_entries")
+}
+
+model Tag {
+  id        String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  nameEn    String   @db.NVarChar(100)
+  nameAr    String   @db.NVarChar(100)
+  slug      String   @unique @db.NVarChar(100)
+  createdAt DateTime @default(now())
+
+  knowledgeEntries KnowledgeEntryTag[]
+
+  @@map("tags")
+}
+
+model KnowledgeEntryTag {
+  knowledgeEntryId String @db.UniqueIdentifier
+  tagId            String @db.UniqueIdentifier
+
+  knowledgeEntry KnowledgeEntry @relation(fields: [knowledgeEntryId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tag            Tag            @relation(fields: [tagId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([knowledgeEntryId, tagId])
+  @@map("knowledge_entry_tags")
+}
+
+model SoftwareItem {
+  id               String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  name             String   @db.NVarChar(200)
+  category         String   @db.NVarChar(100)
+  version          String?  @db.NVarChar(50)
+  vendor           String?  @db.NVarChar(150)
+  downloadLocation String?  @db.NVarChar(1000) // Approved network share or secure internal URL
+  installNotes     String?  @db.NVarChar(Max)
+  purpose          String?  @db.NVarChar(Max)
+  isDeleted        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([category])
+  @@index([isDeleted])
+  @@map("software_items")
+}
+
+model SqlSnippet {
+  id                       String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
+  title                    String   @db.NVarChar(200)
+  category                 String   @db.NVarChar(100)
+  description              String?  @db.NVarChar(500)
+  targetSystem             String?  @db.NVarChar(150)
+  riskLevel                String   @default("LOW") @db.NVarChar(50) // LOW, MEDIUM, HIGH, CRITICAL
+  sqlCode                  String   @db.NVarChar(Max)
+  parametersAndPrecautions String?  @db.NVarChar(Max)
+  isDeleted                Boolean  @default(false)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  @@index([category])
+  @@index([riskLevel])
+  @@index([isDeleted])
+  @@map("sql_snippets")
+}

@@ -1,0 +1,59 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { LanguageProvider } from './context/LanguageContext';
+import { AuthProvider } from './context/AuthContext';
+import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { AppShell } from './components/layout/AppShell';
+import { Login } from './pages/Login';
+import { Dashboard } from './pages/Dashboard';
+import { ClientsDirectory } from './pages/ClientsDirectory';
+import { ClientProfile } from './pages/ClientProfile';
+import { DataCollectionForm } from './pages/DataCollectionForm';
+import { DataCollectionDetails } from './pages/DataCollectionDetails';
+import { TechnicalKnowledgeCenter } from './pages/TechnicalKnowledgeCenter';
+import { SoftwareTools } from './pages/SoftwareTools';
+import { SqlScripts } from './pages/SqlScripts';
+import { Checklists } from './pages/Checklists';
+import { Settings } from './pages/Settings';
+
+export const App: React.FC = () => {
+  return (
+    <LanguageProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public Auth Route */}
+            <Route path="/login" element={<Login />} />
+
+            {/* Protected Application Routes */}
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppShell />}>
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+
+                {/* Module 1: Clients & Data Collection Routes */}
+                <Route path="/clients" element={<ClientsDirectory />} />
+                <Route path="/clients/:id" element={<ClientProfile />} />
+                <Route path="/clients/:id/data-collection/new" element={<DataCollectionForm />} />
+                <Route path="/clients/:id/data-collection/:recordId/edit" element={<DataCollectionForm />} />
+                <Route path="/clients/:id/data-collection/:recordId" element={<DataCollectionDetails />} />
+
+                {/* Other Modules Placeholders */}
+                <Route path="/knowledge-center" element={<TechnicalKnowledgeCenter />} />
+                <Route path="/software-tools" element={<SoftwareTools />} />
+                <Route path="/sql-scripts" element={<SqlScripts />} />
+                <Route path="/checklists" element={<Checklists />} />
+                <Route path="/settings" element={<Settings />} />
+              </Route>
+            </Route>
+
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </LanguageProvider>
+  );
+};
+
+export default App;
