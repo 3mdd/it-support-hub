@@ -7,16 +7,21 @@ import { logAuditEvent } from '../services/audit.js';
 export const clientsRouter = Router();
 
 // Validation Schemas
+const optionalText = (schema: z.ZodTypeAny) => z.preprocess(
+  (value) => typeof value === 'string' && value.trim() === '' ? undefined : value,
+  schema.optional().nullable()
+);
+
 const createClientSchema = z.object({
-  code: z.string().trim().min(2).max(50).optional(),
+  code: optionalText(z.string().trim().min(2).max(50)),
   nameEn: z.string().trim().min(2, 'English name is required').max(200),
   nameAr: z.string().trim().min(2, 'Arabic name is required').max(200),
-  contactName: z.string().trim().max(150).optional().nullable(),
-  contactPhone: z.string().trim().max(50).optional().nullable(),
-  contactEmail: z.string().trim().email('Invalid email address').max(255).optional().or(z.literal('')).nullable(),
-  location: z.string().trim().max(255).optional().nullable(),
-  supportTier: z.string().trim().max(100).optional().nullable(),
-  technicalNotes: z.string().max(4000).optional().nullable(),
+  contactName: optionalText(z.string().trim().max(150)),
+  contactPhone: optionalText(z.string().trim().max(50)),
+  contactEmail: optionalText(z.string().trim().email('Invalid email address').max(255)),
+  location: optionalText(z.string().trim().max(255)),
+  supportTier: optionalText(z.string().trim().max(100)),
+  technicalNotes: optionalText(z.string().max(4000)),
 });
 
 const updateClientSchema = createClientSchema.partial().extend({
@@ -129,7 +134,8 @@ clientsRouter.post(
       res.status(400).json({
         success: false,
         error: 'INVALID_INPUT',
-        message: parseResult.error.issues[0]?.message || 'Invalid client data',
+        message: parseResult.error.issues.map((issue) => `${issue.path.join('.') || 'client'}: ${issue.message}`).join('; ') || 'Invalid client data',
+        fieldErrors: Object.fromEntries(parseResult.error.issues.map((issue) => [issue.path.join('.') || 'client', issue.message])),
       });
       return;
     }
@@ -278,7 +284,8 @@ clientsRouter.patch(
       res.status(400).json({
         success: false,
         error: 'INVALID_INPUT',
-        message: parseResult.error.issues[0]?.message || 'Invalid input data',
+        message: parseResult.error.issues.map((issue) => `${issue.path.join('.') || 'client'}: ${issue.message}`).join('; ') || 'Invalid input data',
+        fieldErrors: Object.fromEntries(parseResult.error.issues.map((issue) => [issue.path.join('.') || 'client', issue.message])),
       });
       return;
     }

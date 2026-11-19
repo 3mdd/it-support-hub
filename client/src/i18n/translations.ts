@@ -99,6 +99,16 @@ export interface AppTranslations {
       newCollectionAction: string;
     };
   };
+  credentials: {
+    title: string; subtitle: string; securityTitle: string; securityNotice: string; search: string; add: string;
+    system: string; username: string; server: string; purpose: string; lastUpdated: string; actions: string;
+    notes: string; updatedBy: string; view: string; edit: string; empty: string; noMatch: string;
+    addTitle: string; editTitle: string; systemPlaceholder: string; usernamePlaceholder: string; password: string;
+    passwordRequired: string; keepPassword: string; serverPlaceholder: string; purposePlaceholder: string;
+    notesPlaceholder: string; cancel: string; save: string; saving: string; reveal: string; hide: string;
+    copyUsername: string; copyServer: string; copyPassword: string; copied: string; masked: string;
+    countdown: string; loadError: string; saveError: string; revealError: string; close: string; required: string;
+  };
   dataCollection: {
     title: string;
     newRecordTitle: string;
@@ -291,6 +301,22 @@ export const translations: Record<Language, AppTranslations> = {
         newCollectionAction: 'New Data Collection',
       },
     },
+    credentials: {
+      title: 'System Credentials & Access Keys', subtitle: 'Encrypted internal credentials for client infrastructure.',
+      securityTitle: 'Security Notice', securityNotice: 'Credentials are restricted to authorized technicians. Viewing, copying, creating, and modifying credentials are recorded in the security audit trail.',
+      search: 'Search by system, username, server, or purpose...', add: 'Add Credential', system: 'System / Application',
+      username: 'Username / Account', server: 'Server / Hostname / URL', purpose: 'Purpose', lastUpdated: 'Last Updated',
+      actions: 'Actions', notes: 'Additional Notes', updatedBy: 'Updated By', view: 'View Details', edit: 'Edit',
+      empty: 'No credentials have been added for this client yet.', noMatch: 'No credentials match your search.',
+      addTitle: 'Add New Credential', editTitle: 'Edit Credential', systemPlaceholder: 'e.g. Main ERP System',
+      usernamePlaceholder: 'e.g. erp_admin', password: 'Password', passwordRequired: 'Password is required when adding a credential.',
+      keepPassword: 'Leave blank to keep existing password', serverPlaceholder: 'e.g. server.example.com or 10.0.0.1:1433',
+      purposePlaceholder: 'Describe what this account is used for', notesPlaceholder: 'Optional operational notes', cancel: 'Cancel',
+      save: 'Save Credential', saving: 'Saving...', reveal: 'Reveal', hide: 'Hide', copyUsername: 'Copy Username',
+      copyServer: 'Copy Host', copyPassword: 'Copy Password', copied: 'Copied', masked: 'Hidden for security',
+      countdown: 'Hiding in {seconds}s', loadError: 'Unable to load credentials.', saveError: 'Unable to save credential.',
+      revealError: 'Unable to reveal password.', close: 'Close', required: 'Required',
+    },
     dataCollection: {
       title: 'Data Collection',
       newRecordTitle: 'New Data Collection Record',
@@ -480,6 +506,22 @@ export const translations: Record<Language, AppTranslations> = {
         noActivities: 'لا توجد أنشطة فنية مسجلة مؤخراً.',
         newCollectionAction: 'سجل جمع بيانات جديد',
       },
+    },
+    credentials: {
+      title: 'بيانات اعتماد الأنظمة ومفاتيح الوصول', subtitle: 'بيانات اعتماد داخلية مشفرة للبنية التحتية للعميل.',
+      securityTitle: 'تنبيه أمني', securityNotice: 'يقتصر الوصول إلى بيانات الاعتماد على الفنيين المصرح لهم. يتم تسجيل العرض والنسخ والإنشاء والتعديل في سجل التدقيق الأمني.',
+      search: 'ابحث حسب النظام أو المستخدم أو الخادم أو الغرض...', add: 'إضافة بيانات اعتماد', system: 'النظام / التطبيق',
+      username: 'اسم المستخدم / الحساب', server: 'الخادم / المضيف / الرابط', purpose: 'الغرض', lastUpdated: 'آخر تحديث',
+      actions: 'الإجراءات', notes: 'ملاحظات إضافية', updatedBy: 'تم التحديث بواسطة', view: 'عرض التفاصيل', edit: 'تعديل',
+      empty: 'لم تتم إضافة بيانات اعتماد لهذا العميل بعد.', noMatch: 'لا توجد بيانات اعتماد مطابقة للبحث.',
+      addTitle: 'إضافة بيانات اعتماد جديدة', editTitle: 'تعديل بيانات الاعتماد', systemPlaceholder: 'مثال: نظام تخطيط موارد المؤسسة',
+      usernamePlaceholder: 'مثال: erp_admin', password: 'كلمة المرور', passwordRequired: 'كلمة المرور مطلوبة عند الإضافة.',
+      keepPassword: 'اترك الحقل فارغاً للاحتفاظ بكلمة المرور الحالية', serverPlaceholder: 'مثال: server.example.com أو 10.0.0.1:1433',
+      purposePlaceholder: 'اشرح استخدام هذا الحساب', notesPlaceholder: 'ملاحظات تشغيلية اختيارية', cancel: 'إلغاء',
+      save: 'حفظ بيانات الاعتماد', saving: 'جارٍ الحفظ...', reveal: 'إظهار', hide: 'إخفاء', copyUsername: 'نسخ اسم المستخدم',
+      copyServer: 'نسخ المضيف', copyPassword: 'نسخ كلمة المرور', copied: 'تم النسخ', masked: 'مخفية لأسباب أمنية',
+      countdown: 'سيتم الإخفاء خلال {seconds} ثانية', loadError: 'تعذر تحميل بيانات الاعتماد.', saveError: 'تعذر حفظ بيانات الاعتماد.',
+      revealError: 'تعذر إظهار كلمة المرور.', close: 'إغلاق', required: 'مطلوب',
     },
     dataCollection: {
       title: 'جمع البيانات',

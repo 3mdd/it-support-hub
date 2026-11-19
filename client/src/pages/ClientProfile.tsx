@@ -28,6 +28,7 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { DataCollectionHistoryTab } from '../components/client/DataCollectionHistoryTab';
+import { AccessCredentialsTab } from '../components/credentials/AccessCredentialsTab';
 
 interface ClientProfileData {
   id: string;
@@ -119,11 +120,20 @@ export const ClientProfile: React.FC = () => {
     setEditError(null);
 
     try {
+      const payload = {
+        nameEn: editFormData.nameEn.trim(),
+        nameAr: editFormData.nameAr.trim(),
+        isActive: editFormData.isActive,
+        ...Object.fromEntries(
+          (['contactName', 'contactPhone', 'contactEmail', 'location', 'supportTier', 'technicalNotes'] as const)
+            .map((field) => [field, editFormData[field].trim() || undefined])
+        ),
+      };
       const res = await fetch(`/api/clients/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(editFormData),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
 
@@ -131,7 +141,7 @@ export const ClientProfile: React.FC = () => {
         setIsEditModalOpen(false);
         fetchClientProfile();
       } else {
-        setEditError(data.message || 'Failed to update client');
+        setEditError(data.message || (data.fieldErrors && Object.entries(data.fieldErrors).map(([field, message]) => `${field}: ${message}`).join('; ')) || 'Failed to update client');
       }
     } catch (err: any) {
       setEditError(err.message || 'Network error');
@@ -540,19 +550,14 @@ export const ClientProfile: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: ACCESS CREDENTIALS (Placeholder for Module 2 / Step 5) */}
+      {/* TAB 2: ACCESS CREDENTIALS */}
       {activeTab === 'credentials' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mx-auto">
-            <Key className="w-6 h-6" />
-          </div>
-          <h3 className="text-base font-bold text-slate-900">{t.clients.tabs.credentials}</h3>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            {isRtl
-              ? 'خزينة بيانات الاعتماد المشفرة (AES-256-GCM) مع إعادة الإخفاء التلقائي وسجلات التدقيق المعتمدة جاهزة للتنفيذ في الخطوة التالية.'
-              : 'Encrypted Credential Vault (AES-256-GCM) with 15–30s auto re-mask and audited reveal/copy is slated for Step 5.'}
-          </p>
-        </div>
+        <AccessCredentialsTab
+          clientId={client.id}
+          clientName={clientDisplayName}
+          clientCode={client.code}
+          onCountUpdate={(newCount) => setClient((prev) => prev ? { ...prev, _count: { ...prev._count, credentials: newCount } } : prev)}
+        />
       )}
 
       {/* TAB 3: DATA COLLECTION (Complete Workflow) */}

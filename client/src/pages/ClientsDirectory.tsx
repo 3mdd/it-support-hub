@@ -113,11 +113,19 @@ export const ClientsDirectory: React.FC = () => {
     setIsSubmitting(true);
 
     try {
+      const payload = {
+        nameEn: formData.nameEn.trim(),
+        nameAr: formData.nameAr.trim(),
+        ...Object.fromEntries(
+          (['code', 'contactName', 'contactPhone', 'contactEmail', 'location', 'supportTier', 'technicalNotes'] as const)
+            .map((field) => [field, formData[field].trim() || undefined])
+        ),
+      };
       const res = await fetch('/api/clients', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -138,7 +146,7 @@ export const ClientsDirectory: React.FC = () => {
         fetchClients();
         navigate(`/clients/${data.client.id}`);
       } else {
-        setModalError(data.message || 'Failed to create client profile');
+        setModalError(data.message || (data.fieldErrors && Object.entries(data.fieldErrors).map(([field, message]) => `${field}: ${message}`).join('; ')) || 'Failed to create client profile');
       }
     } catch (err: any) {
       setModalError(err.message || 'Network error');

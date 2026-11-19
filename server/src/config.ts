@@ -1,7 +1,10 @@
 import dotenv from 'dotenv';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
-dotenv.config();
+// Resolve from this file so server/.env loads regardless of the process working directory.
+const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(serverDirectory, '../.env') });
 
 export const config = {
   port: parseInt(process.env.PORT || '5000', 10),
