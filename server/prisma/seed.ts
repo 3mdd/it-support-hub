@@ -312,7 +312,53 @@ async function main() {
     console.log(`  • Version 1.0 already exists for template ${templateCode}`);
   }
 
-  // 5. Seed Credentials for Client ABC Trading (Module 2)
+  // 5. Seed approved workstation checklist and an in-progress execution (Module 3)
+  const workstationCode = 'TPL-WS-102';
+  let workstation = await prisma.checklistTemplate.findUnique({ where: { templateCode: workstationCode } });
+  if (!workstation) {
+    workstation = await prisma.checklistTemplate.create({ data: { templateCode: workstationCode, category: 'Endpoint Setup', createdById: seededUsers['david'], isArchived: false } });
+  }
+  let workstationVersion = await prisma.checklistTemplateVersion.findUnique({ where: { templateId_versionNumber: { templateId: workstation.id, versionNumber: '1.0' } }, include: { steps: { orderBy: { stepOrder: 'asc' } } } });
+  const workstationSteps = [
+    { stepOrder: 1, title: 'Inspect workstation hardware', instructions: 'Confirm the device model, asset tag, physical condition, memory, storage, and network adapter.', isRequired: true },
+    { stepOrder: 2, title: 'Install and update Windows', instructions: 'Install the approved Windows 11 edition, apply current security updates, and verify activation.', isRequired: true },
+    { stepOrder: 3, title: 'Configure endpoint security', instructions: 'Enroll the workstation in endpoint protection, enable the host firewall, and confirm policy status.', isRequired: true },
+    { stepOrder: 4, title: 'Join the client domain', instructions: 'Join ABC.LOCAL, verify DNS and time synchronization, then sign in with an authorized test account.', isRequired: true },
+    { stepOrder: 5, title: 'Install standard applications and hand over', instructions: 'Install approved productivity and support tools, verify access, record the asset details, and brief the user.', isRequired: true },
+  ];
+  if (!workstationVersion) {
+    workstationVersion = await prisma.checklistTemplateVersion.create({ data: {
+      templateId: workstation.id, versionNumber: '1.0', title: 'New Workstation Standard Onboarding',
+      description: 'Approved standard onboarding procedure for a client workstation.', targetEnvironment: 'Windows 11 / ABC.LOCAL',
+      estimatedDurationMinutes: 60, status: 'APPROVED', reviewedById: seededUsers['david'], reviewedAt: new Date('2026-11-18T11:00:00+03:00'),
+      steps: { create: workstationSteps },
+    }, include: { steps: { orderBy: { stepOrder: 'asc' } } } });
+    console.log(`  ✓ Created approved checklist template: ${workstationCode}`);
+  } else {
+    if (workstationVersion.status !== 'APPROVED') {
+      workstationVersion = await prisma.checklistTemplateVersion.update({ where: { id: workstationVersion.id }, data: { status: 'APPROVED', reviewedById: seededUsers['david'], reviewedAt: new Date('2026-11-18T11:00:00+03:00') }, include: { steps: { orderBy: { stepOrder: 'asc' } } } });
+    }
+    console.log(`  • Approved checklist template already exists: ${workstationCode}`);
+  }
+
+  const sampleExecutionCode = 'EX-2026-WS102';
+  const existingSampleExecution = await prisma.checklistExecution.findUnique({ where: { executionCode: sampleExecutionCode } });
+  if (!existingSampleExecution) {
+    await prisma.checklistExecution.create({ data: {
+      executionCode: sampleExecutionCode, clientId, templateVersionId: workstationVersion.id,
+      executedById: seededUsers['tariq'], status: 'IN_PROGRESS', startedAt: new Date('2026-11-19T09:00:00+03:00'),
+      executionSteps: { create: workstationVersion.steps.map((step, index) => ({
+        templateStepId: step.id, stepOrder: step.stepOrder, titleSnapshot: step.title,
+        instructionsSnapshot: step.instructions, isRequiredSnapshot: step.isRequired,
+        status: index === 0 ? 'COMPLETED' : 'PENDING', ...(index === 0 ? { completedAt: new Date('2026-11-19T09:20:00+03:00') } : {}),
+      })) },
+    } });
+    console.log(`  ✓ Created in-progress checklist execution: ${sampleExecutionCode}`);
+  } else {
+    console.log(`  • Sample checklist execution already exists: ${sampleExecutionCode}`);
+  }
+
+  // 6. Seed Credentials for Client ABC Trading (Module 2)
   console.log('Seeding prototype credentials for Client ABC Trading...');
 
   const credentialSeeds = [
