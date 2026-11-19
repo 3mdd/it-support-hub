@@ -10,6 +10,15 @@
 
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
+import dotenv from 'dotenv';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import { encryptSecret } from '../src/utils/vault.js';
+
+// Load server/.env so CREDENTIAL_ENCRYPTION_KEY is available for vault.ts
+// (seed runs outside the normal server startup that loads config.ts)
+const __dirname = dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: resolve(__dirname, '../.env') });
 
 const prisma = new PrismaClient();
 
@@ -301,6 +310,69 @@ async function main() {
     console.log(`  ✓ Created checklist version 1.0 with 6 steps (id: ${createdVersion.id})`);
   } else {
     console.log(`  • Version 1.0 already exists for template ${templateCode}`);
+  }
+
+  // 5. Seed Credentials for Client ABC Trading (Module 2)
+  console.log('Seeding prototype credentials for Client ABC Trading...');
+
+  const credentialSeeds = [
+    {
+      systemName: 'SQL Server Production Instance',
+      username: 'sa_svc_erp',
+      password: 'DevSql#2026!Abc',
+      serverOrUrl: '10.10.20.15\\SQLPROD,1433',
+      purpose: 'ERP database administration',
+      additionalNotes: 'Service account used by ERP application to connect to production SQL instance. Rotate every 90 days.',
+    },
+    {
+      systemName: 'Primary Domain Controller (RDP)',
+      username: 'ABC\\it-admin',
+      password: 'DevDom#2026!Abc',
+      serverOrUrl: 'DC01.ABC.LOCAL',
+      purpose: 'Active Directory and DNS management',
+      additionalNotes: 'RDP access to primary domain controller. Requires VPN. Use only for AD/DNS administrative tasks.',
+    },
+    {
+      systemName: 'Office NAS Backup Share',
+      username: 'backup_agent',
+      password: 'DevNas#2026!Abc',
+      serverOrUrl: '\\\\NAS-SUPPORT-01\\ClientBackups',
+      purpose: 'Automated nightly backup target',
+      additionalNotes: 'Service account for the nightly backup agent job. Read/write to ClientBackups share only.',
+    },
+  ];
+
+  for (const cred of credentialSeeds) {
+    // Check by systemName + clientId to allow idempotent re-seeding
+    const existing = await prisma.clientCredential.findFirst({
+      where: { clientId, systemName: cred.systemName, isDeleted: false },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      const { encryptedPassword, encryptionIv, encryptionAuthTag, keyVersion } =
+        encryptSecret(cred.password);
+
+      await prisma.clientCredential.create({
+        data: {
+          clientId,
+          systemName: cred.systemName,
+          username: cred.username,
+          encryptedPassword,
+          encryptionIv,
+          encryptionAuthTag,
+          keyVersion,
+          serverOrUrl: cred.serverOrUrl,
+          purpose: cred.purpose,
+          additionalNotes: cred.additionalNotes ?? null,
+          createdById: seededUsers['admin'],
+          updatedById: seededUsers['admin'],
+        },
+      });
+      console.log(`  ✓ Created credential: ${cred.systemName}`);
+    } else {
+      console.log(`  • Credential already exists: ${cred.systemName}`);
+    }
   }
 
   console.log('\n✅ Database seeding completed successfully.');

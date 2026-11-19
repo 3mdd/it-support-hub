@@ -7,6 +7,7 @@ import { authenticateSession } from './middleware/auth.js';
 import { authRouter } from './routes/auth.js';
 import { clientsRouter } from './routes/clients.js';
 import { dataCollectionRouter } from './routes/dataCollection.js';
+import { credentialsRouter } from './routes/credentials.js';
 
 const app = express();
 
@@ -61,6 +62,7 @@ app.get('/api/health', async (req: Request, res: Response) => {
 app.use('/api/auth', authRouter);
 app.use('/api/clients', clientsRouter);
 app.use('/api', dataCollectionRouter);
+app.use('/api', credentialsRouter);
 
 // Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
