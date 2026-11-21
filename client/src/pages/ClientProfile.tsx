@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -29,6 +29,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { DataCollectionHistoryTab } from '../components/client/DataCollectionHistoryTab';
 import { AccessCredentialsTab } from '../components/credentials/AccessCredentialsTab';
+import { ClientChecklistsTab } from '../components/checklists/ClientChecklistsTab';
 
 interface ClientProfileData {
   id: string;
@@ -62,6 +63,9 @@ export const ClientProfile: React.FC = () => {
   const [client, setClient] = useState<ClientProfileData | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'credentials' | 'dataCollection' | 'checklists'>('overview');
   const [isLoading, setIsLoading] = useState(true);
+  const updateChecklistCount = useCallback((count: number) => {
+    setClient((prev) => prev ? { ...prev, _count: { ...prev._count, checklistExecutions: count } } : prev);
+  }, []);
 
   // Edit Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -572,19 +576,9 @@ export const ClientProfile: React.FC = () => {
         />
       )}
 
-      {/* TAB 4: CHECKLISTS (Placeholder for Module 3 / Step 6) */}
+      {/* TAB 4: CHECKLISTS */}
       {activeTab === 'checklists' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto">
-            <CheckSquare className="w-6 h-6" />
-          </div>
-          <h3 className="text-base font-bold text-slate-900">{t.clients.tabs.checklists}</h3>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            {isRtl
-              ? 'محرك تنفيذ قوائم التحقق وتجميد الإصدارات غير القابلة للتغيير وإثباتات التنفيذ مجدولة للتنفيذ في الخطوة رقم 6.'
-              : 'Checklist Execution workflow with immutable version snapshots and execution proof is slated for Step 6.'}
-          </p>
-        </div>
+        <ClientChecklistsTab clientId={client.id} clientName={clientDisplayName} clientCode={client.code} onCountUpdate={updateChecklistCount} />
       )}
 
       {/* Edit Client Modal */}

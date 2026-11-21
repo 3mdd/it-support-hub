@@ -51,7 +51,7 @@ function stepsData(steps: z.infer<typeof stepSchema>[]) {
   return [...steps].sort((a, b) => a.stepOrder - b.stepOrder).map(s => ({ stepOrder: s.stepOrder, title: s.title, instructions: stepInstructions(s), isRequired: s.isRequired }));
 }
 function templateInclude() {
-  return { createdBy: { select: { id: true, username: true, fullNameEn: true, fullNameAr: true } }, versions: { orderBy: { createdAt: 'desc' as const }, include: { submittedBy: { select: { id: true, fullNameEn: true, fullNameAr: true } }, reviewedBy: { select: { id: true, fullNameEn: true, fullNameAr: true } }, _count: { select: { steps: true } } } } };
+  return { createdBy: { select: { id: true, username: true, fullNameEn: true, fullNameAr: true } }, versions: { orderBy: [{ createdAt: 'desc' as const }, { versionNumber: 'desc' as const }], include: { submittedBy: { select: { id: true, fullNameEn: true, fullNameAr: true } }, reviewedBy: { select: { id: true, fullNameEn: true, fullNameAr: true } }, _count: { select: { steps: true } } } } };
 }
 function currentVersion<T extends { versions: any[] }>(template: T) {
   return template.versions.find(v => ['APPROVED', 'PUBLISHED'].includes(v.status)) || template.versions[0] || null;
@@ -127,7 +127,7 @@ checklistsRouter.get('/checklists/templates/:id', requireAuth, async (req, res) 
       include: {
         createdBy: { select: { id: true, username: true, fullNameEn: true, fullNameAr: true } },
         versions: {
-          orderBy: { createdAt: 'desc' },
+          orderBy: [{ createdAt: 'desc' }, { versionNumber: 'desc' }],
           include: {
             submittedBy: { select: { id: true, fullNameEn: true, fullNameAr: true } },
             reviewedBy: { select: { id: true, fullNameEn: true, fullNameAr: true } },
@@ -140,8 +140,26 @@ checklistsRouter.get('/checklists/templates/:id', requireAuth, async (req, res) 
       },
     });
     if (!template) { res.status(404).json({ success: false, message: 'Checklist template not found.' }); return; }
-    res.json({ success: true, data: template });
-  } catch (err) { console.error('Get checklist template failed:', err); res.status(500).json({ success: false, message: 'Failed to load checklist template.' }); }
+    // Prisma BigInt fields are not JSON serializable. Convert image sizes at
+    // the API boundary while preserving the detail shape expected by clients.
+    const serializedTemplate = {
+      ...template,
+      versions: template.versions.map(version => ({
+        ...version,
+        steps: version.steps.map(step => ({
+          ...step,
+          instructionalImages: step.instructionalImages.map(image => ({
+            ...image,
+            fileSizeBytes: image.fileSizeBytes.toString(),
+          })),
+        })),
+      })),
+    };
+    res.json({ success: true, data: serializedTemplate });
+  } catch (err) {
+    console.error('Get checklist template failed:', err);
+    res.status(500).json({ success: false, message: err instanceof Error ? err.message : String(err) });
+  }
 });
 
 checklistsRouter.put('/checklists/templates/:id', requireAuth, requireRole(...writers), async (req, res) => {
@@ -149,9 +167,9 @@ checklistsRouter.put('/checklists/templates/:id', requireAuth, requireRole(...wr
   const input = parsed.data;
   try {
     const updated = await prisma.$transaction(async tx => {
-      const template = await tx.checklistTemplate.findUnique({ where: { id: String(req.params.id) }, include: { versions: { orderBy: { createdAt: 'desc' }, include: { steps: true } } } });
+      const template = await tx.checklistTemplate.findUnique({ where: { id: String(req.params.id) }, include: { versions: { orderBy: [{ createdAt: 'desc' }, { versionNumber: 'desc' }], include: { steps: true } } } });
       if (!template || template.isArchived) throw Object.assign(new Error('NOT_FOUND'), { status: 404 });
-      const latest = template.versions[0]; if (latest && !['DRAFT', 'REJECTED', 'RETURNED_FOR_CHANGES', 'APPROVED', 'PUBLISHED'].includes(latest.status)) throw Object.assign(new Error('VERSION_LOCKED'), { status: 409 });
+      const latest = template.versions[0]; if (latest && !['DRAFT', 'PENDING_APPROVAL', 'REJECTED', 'RETURNED_FOR_CHANGES', 'APPROVED', 'PUBLISHED'].includes(latest.status)) throw Object.assign(new Error('VERSION_LOCKED'), { status: 409 });
       await tx.checklistTemplate.update({ where: { id: template.id }, data: { templateCode: input.code || template.templateCode, category: input.category } });
       let version;
       if (!latest || ['APPROVED', 'PUBLISHED'].includes(latest.status)) {
@@ -164,13 +182,20 @@ checklistsRouter.put('/checklists/templates/:id', requireAuth, requireRole(...wr
     });
     await logAuditEvent({ userId: req.user!.id, action: 'CHECKLIST_TEMPLATE_UPDATED', entityType: 'ChecklistTemplate', entityId: String(req.params.id), details: { versionNumber: updated.version.versionNumber, status: updated.version.status }, req });
     res.json({ success: true, data: updated });
-  } catch (err: any) { res.status(err.status || 500).json({ success: false, message: err.message === 'NOT_FOUND' ? 'Checklist template not found.' : err.message === 'VERSION_LOCKED' ? 'The pending version cannot be edited.' : 'Failed to update checklist template.' }); }
+  } catch (err: any) {
+    const message = err.message === 'NOT_FOUND' ? 'Checklist template not found.'
+      : err.message === 'VERSION_LOCKED' ? 'The pending version cannot be edited.'
+      : err.message || 'Failed to update checklist template.';
+    console.error('Update checklist template failed:', err);
+    res.status(err.status || 500).json({ success: false, message });
+  }
 });
 
 checklistsRouter.post('/checklists/templates/:id/submit', requireAuth, requireRole(...writers), async (req, res) => {
   try {
-    const template = await prisma.checklistTemplate.findUnique({ where: { id: String(req.params.id) }, include: { versions: { orderBy: { createdAt: 'desc' }, take: 1 } } });
+    const template = await prisma.checklistTemplate.findUnique({ where: { id: String(req.params.id) }, include: { versions: { orderBy: [{ createdAt: 'desc' }, { versionNumber: 'desc' }], take: 1 } } });
     const version = template?.versions[0]; if (!version) { res.status(404).json({ success: false, message: 'Checklist template version not found.' }); return; }
+    if (version.status === 'PENDING_APPROVAL') { res.json({ success: true, data: version }); return; }
     if (!['DRAFT', 'REJECTED', 'RETURNED_FOR_CHANGES'].includes(version.status)) { res.status(409).json({ success: false, message: 'Only draft or rejected versions can be submitted.' }); return; }
     const updated = await prisma.checklistTemplateVersion.update({ where: { id: version.id }, data: { status: 'PENDING_APPROVAL', submittedById: req.user!.id, submittedAt: new Date(), isResubmitted: version.status !== 'DRAFT' } });
     await logAuditEvent({ userId: req.user!.id, action: 'CHECKLIST_TEMPLATE_SUBMITTED', entityType: 'ChecklistTemplateVersion', entityId: version.id, details: { versionNumber: version.versionNumber }, req });
@@ -181,7 +206,7 @@ checklistsRouter.post('/checklists/templates/:id/submit', requireAuth, requireRo
 checklistsRouter.post('/checklists/templates/:id/review', requireAuth, requireRole(...reviewers), async (req, res) => {
   const parsed = reviewSchema.safeParse(req.body); if (!parsed.success) return validationError(res, parsed.error);
   try {
-    const t = await prisma.checklistTemplate.findUnique({ where: { id: String(req.params.id) }, include: { versions: { orderBy: { createdAt: 'desc' }, take: 1 } } }); const version = t?.versions[0];
+    const t = await prisma.checklistTemplate.findUnique({ where: { id: String(req.params.id) }, include: { versions: { orderBy: [{ createdAt: 'desc' }, { versionNumber: 'desc' }], take: 1 } } }); const version = t?.versions[0];
     if (!version) { res.status(404).json({ success: false, message: 'Checklist template version not found.' }); return; }
     if (version.status !== 'PENDING_APPROVAL') { res.status(409).json({ success: false, message: 'Only pending versions can be reviewed.' }); return; }
     const { decision, rejectionReason } = parsed.data;

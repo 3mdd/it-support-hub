@@ -13,7 +13,9 @@ import { DataCollectionDetails } from './pages/DataCollectionDetails';
 import { TechnicalKnowledgeCenter } from './pages/TechnicalKnowledgeCenter';
 import { SoftwareTools } from './pages/SoftwareTools';
 import { SqlScripts } from './pages/SqlScripts';
-import { Checklists } from './pages/Checklists';
+import { ChecklistsPage } from './pages/ChecklistsPage';
+import { ChecklistBuilderPage } from './pages/ChecklistBuilderPage';
+import { ChecklistExecutionPage } from './pages/ChecklistExecutionPage';
 import { Settings } from './pages/Settings';
 
 export const App: React.FC = () => {
@@ -42,7 +44,10 @@ export const App: React.FC = () => {
                 <Route path="/knowledge-center" element={<TechnicalKnowledgeCenter />} />
                 <Route path="/software-tools" element={<SoftwareTools />} />
                 <Route path="/sql-scripts" element={<SqlScripts />} />
-                <Route path="/checklists" element={<Checklists />} />
+                <Route path="/checklists" element={<ChecklistsPage />} />
+                <Route path="/checklists/new" element={<ChecklistBuilderPage />} />
+                <Route path="/checklists/:id/edit" element={<ChecklistBuilderPage />} />
+                <Route path="/checklist-executions/:id" element={<ChecklistExecutionPage />} />
                 <Route path="/settings" element={<Settings />} />
               </Route>
             </Route>

@@ -1,0 +1,625 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  AlertTriangle, CheckCircle2, CheckSquare, ChevronRight, ClipboardCheck,
+  Eye, Loader2, Plus, Search, Send, ShieldCheck, User, X,
+} from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
+import { ChecklistTemplate, ChecklistVersion, statusText } from '../components/checklists/types';
+
+/* ------------------------------------------------------------------ */
+/*  Helpers                                                              */
+/* ------------------------------------------------------------------ */
+const statusCls = (s: string) => {
+  if (s === 'APPROVED' || s === 'PUBLISHED')
+    return 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200';
+  if (s === 'PENDING_APPROVAL')
+    return 'bg-amber-50 text-amber-700 ring-1 ring-amber-200';
+  if (s === 'REJECTED' || s === 'RETURNED_FOR_CHANGES')
+    return 'bg-rose-50 text-rose-700 ring-1 ring-rose-200';
+  return 'bg-slate-100 text-slate-600 ring-1 ring-slate-200';
+};
+
+const StatusBadge: React.FC<{ value: string; labels: Record<string, string> }> = ({ value, labels }) => (
+  <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${statusCls(value)}`}>
+    {statusText(value, labels)}
+  </span>
+);
+
+function displayName(user?: { fullNameEn?: string; fullNameAr?: string } | null, isRtl = false) {
+  if (!user) return '—';
+  return (isRtl ? user.fullNameAr || user.fullNameEn : user.fullNameEn || user.fullNameAr) || '—';
+}
+
+/* ------------------------------------------------------------------ */
+/*  View / Inspect modal                                                 */
+/* ------------------------------------------------------------------ */
+interface InspectModalProps {
+  template: any;
+  onClose: () => void;
+  canWrite: boolean;
+  canReview: boolean;
+  busy: boolean;
+  onSubmit: (id: string) => Promise<boolean>;
+  onEdit: (id: string) => void;
+  onReview: (tpl: ChecklistTemplate) => void;
+  c: Record<string, string>;
+  isRtl: boolean;
+}
+
+const InspectModal: React.FC<InspectModalProps> = ({
+  template, onClose, canWrite, canReview, busy, onSubmit, onEdit, onReview, c, isRtl,
+}) => {
+  const latest: ChecklistVersion | undefined = template.versions?.[0];
+  const [selectedVersionId, setSelectedVersionId] = useState<string | undefined>(latest?.id);
+  useEffect(() => setSelectedVersionId(latest?.id), [template.id, latest?.id]);
+  const displayVersion: ChecklistVersion | undefined =
+    template.versions?.find((v: ChecklistVersion) => v.id === selectedVersionId) ?? latest;
+  const steps = displayVersion?.steps ?? [];
+  const isDraftOrRejected = ['DRAFT', 'REJECTED', 'RETURNED_FOR_CHANGES'].includes(latest?.status ?? '');
+  const isPending = latest?.status === 'PENDING_APPROVAL';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+      dir={isRtl ? 'rtl' : 'ltr'}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <section className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl flex flex-col">
+        {/* Header */}
+        <header className="sticky top-0 z-10 bg-white border-b border-slate-200 px-6 py-4 flex items-start justify-between gap-4 rounded-t-2xl">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <h2 className="text-lg font-bold text-slate-900 truncate">{displayVersion?.title ?? '—'}</h2>
+              <StatusBadge value={displayVersion?.status ?? ''} labels={c} />
+            </div>
+            <p className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
+              <bdi dir="ltr" className="font-mono font-semibold text-slate-700">{template.templateCode}</bdi>
+              {displayVersion?.versionNumber && (
+                <>
+                  <ChevronRight size={12} className="text-slate-300" />
+                  <bdi dir="ltr" className="font-mono">v{displayVersion.versionNumber}</bdi>
+                </>
+              )}
+              <ChevronRight size={12} className="text-slate-300" />
+              <span>{template.category}</span>
+            </p>
+          </div>
+          <button onClick={onClose} className="shrink-0 rounded-lg p-1.5 hover:bg-slate-100 text-slate-500" aria-label={c.close}>
+            <X size={18} />
+          </button>
+        </header>
+
+        <div className="flex-1 overflow-y-auto space-y-5 p-6">
+          {/* Meta info row */}
+          <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+            <div>
+              <span className="block text-xs font-semibold text-slate-500 mb-0.5">{c.createdBy}</span>
+              <span className="flex items-center gap-1.5">
+                <User size={13} className="text-slate-400 shrink-0" />
+                <span className="text-slate-800">{displayName(template.createdBy, isRtl)}</span>
+              </span>
+            </div>
+            {displayVersion?.submittedBy && (
+              <div>
+                <span className="block text-xs font-semibold text-slate-500 mb-0.5">{c.submittedBy ?? 'Submitted by'}</span>
+                <span className="text-slate-800">{displayName(displayVersion.submittedBy, isRtl)}</span>
+              </div>
+            )}
+            {displayVersion?.reviewedBy && (
+              <div>
+                <span className="block text-xs font-semibold text-slate-500 mb-0.5">{c.reviewedBy}</span>
+                <span className="text-slate-800">{displayName(displayVersion.reviewedBy, isRtl)}</span>
+              </div>
+            )}
+            {displayVersion?.createdAt && (
+              <div>
+                <span className="block text-xs font-semibold text-slate-500 mb-0.5">{c.versionCreated ?? 'Version created'}</span>
+                <span dir="ltr" className="text-slate-800">{new Date(displayVersion.createdAt).toLocaleDateString()}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Rejection reason */}
+          {(latest?.status === 'REJECTED' || latest?.status === 'RETURNED_FOR_CHANGES') && latest?.reviewerComments && (
+            <div className="flex gap-3 rounded-lg bg-rose-50 border border-rose-200 p-4">
+              <AlertTriangle size={18} className="shrink-0 text-rose-500 mt-0.5" />
+              <div>
+                <p className="text-sm font-semibold text-rose-700 mb-1">{c.rejectionReason}</p>
+                <p className="text-sm text-rose-700 whitespace-pre-wrap">{latest.reviewerComments}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Description */}
+          {displayVersion?.description && (
+            <div className="rounded-lg bg-slate-50 border border-slate-200 p-4">
+              <p className="text-xs font-semibold text-slate-500 mb-1">{c.description}</p>
+              <p className="text-sm text-slate-700">{displayVersion.description}</p>
+            </div>
+          )}
+
+          {/* Steps */}
+          <div>
+            <h3 className="text-sm font-bold text-slate-700 mb-3">
+              {c.steps} ({steps.length})
+            </h3>
+            {steps.length === 0 ? (
+              <p className="text-sm text-slate-400 italic">{c.empty}</p>
+            ) : (
+              <div className="space-y-3">
+                {steps.map((s: any, idx: number) => (
+                  <article key={s.id ?? idx} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="flex items-start gap-3">
+                      <span
+                        dir="ltr"
+                        className="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1 font-mono font-bold text-blue-700 text-sm"
+                      >
+                        {String(s.stepOrder).padStart(2, '0')}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                          <h4 className="font-semibold text-slate-900">{s.title}</h4>
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              s.isRequired
+                                ? 'bg-blue-50 text-blue-700'
+                                : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            {s.isRequired ? c.required : c.optional}
+                          </span>
+                        </div>
+                        <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600 leading-relaxed">{s.instructions}</p>
+                        {s.instructionalImages?.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {s.instructionalImages.map((im: any) => (
+                              <a
+                                key={im.id}
+                                href={`/api/checklist-instruction-images/${im.id}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="group flex flex-col items-center gap-1"
+                              >
+                                <img
+                                  className="h-20 w-28 rounded-lg border border-slate-200 object-cover group-hover:opacity-90"
+                                  src={`/api/checklist-instruction-images/${im.id}`}
+                                  alt={im.originalFilename}
+                                />
+                                <bdi dir="ltr" className="text-[10px] text-blue-700 truncate max-w-[112px]">
+                                  {im.originalFilename}
+                                </bdi>
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Version history */}
+          {template.versions?.length > 1 && (
+            <div>
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">{c.versionHistory ?? 'Version History'}</h3>
+              <div className="space-y-1.5">
+                {template.versions.map((v: ChecklistVersion, idx: number) => (
+                  <button type="button" key={v.id} onClick={() => setSelectedVersionId(v.id)} className={`flex w-full items-center gap-3 text-left text-sm ${displayVersion?.id === v.id ? 'rounded-md bg-sky-50 px-2 py-1' : ''}`}>
+                    <bdi dir="ltr" className="font-mono text-slate-700 w-10 shrink-0">v{v.versionNumber}</bdi>
+                    <StatusBadge value={v.status} labels={c} />
+                    {idx === 0 && (
+                      <span className="text-[10px] font-semibold text-sky-700 bg-sky-50 rounded-full px-2 py-0.5">
+                        {c.latest ?? 'Latest'}
+                      </span>
+                    )}
+                    {v.createdAt && (
+                      <span dir="ltr" className="text-slate-400 text-xs ms-auto shrink-0">
+                        {new Date(v.createdAt).toLocaleDateString()}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer actions */}
+        <footer className="sticky bottom-0 bg-white border-t border-slate-200 px-6 py-4 flex flex-wrap items-center justify-end gap-2 rounded-b-2xl">
+          <button onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">
+            {c.close}
+          </button>
+          {canWrite && (
+            <button
+              onClick={() => { onClose(); onEdit(template.id); }}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              {c.edit}
+            </button>
+          )}
+          {canWrite && isDraftOrRejected && (
+            <button
+              disabled={busy}
+              onClick={async () => { const ok = await onSubmit(template.id); if (ok) onClose(); }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              <Send size={14} />
+              {c.submit}
+            </button>
+          )}
+          {canReview && isPending && (
+            <button
+              onClick={() => { onClose(); onReview(template as ChecklistTemplate); }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
+            >
+              <CheckCircle2 size={14} />
+              {c.review}
+            </button>
+          )}
+        </footer>
+      </section>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/*  Main page                                                            */
+/* ------------------------------------------------------------------ */
+export const ChecklistsPage: React.FC = () => {
+  const { t, isRtl } = useLanguage();
+  const c = t.checklists;
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const canWrite = !!user && user.role !== 'READ_ONLY';
+  const canReview = !!user && ['ADMIN', 'APPROVER'].includes(user.role);
+
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('');
+  const [templates, setTemplates] = useState<ChecklistTemplate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selected, setSelected] = useState<any>(null);
+  const [inspecting, setInspecting] = useState(false);
+  const [review, setReview] = useState<ChecklistTemplate | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+
+  /* load list */
+  const load = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set('q', query.trim());
+      if (status) params.set('status', status);
+      const r = await fetch(`/api/checklists/templates?${params}`, { credentials: 'include' });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d?.message || c.loadError);
+      setTemplates(d.data || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : c.loadError);
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { const timer = setTimeout(load, 220); return () => clearTimeout(timer); }, [query, status]);
+
+  /* generic POST action */
+  const action = async (url: string, body?: unknown): Promise<boolean> => {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        credentials: 'include',
+        ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d?.message || d?.error?.message || d?.error || c.actionError);
+      await load();
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : c.actionError);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /* open detail modal */
+  const inspect = async (id: string) => {
+    setInspecting(true);
+    setError('');
+    try {
+      const r = await fetch(`/api/checklists/templates/${id}`, { credentials: 'include' });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d?.message || c.loadError);
+      setSelected(d.data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : c.loadError);
+    } finally {
+      setInspecting(false);
+    }
+  };
+
+  const openReview = async (id: string) => {
+    setInspecting(true);
+    setError('');
+    try {
+      const r = await fetch(`/api/checklists/templates/${id}`, { credentials: 'include' });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d?.message || c.loadError);
+      setReview(d.data);
+      setReason('');
+      setReviewError('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : c.loadError);
+    } finally {
+      setInspecting(false);
+    }
+  };
+
+  const submitReview = async (decision: 'APPROVED' | 'REJECTED') => {
+    if (decision === 'REJECTED' && !reason.trim()) { setReviewError(c.rejectionRequired); return; }
+    if (!review) return;
+    const ok = await action(
+      `/api/checklists/templates/${review.id}/review`,
+      { decision, ...(decision === 'REJECTED' ? { rejectionReason: reason.trim() } : {}) },
+    );
+    if (ok) { setReview(null); setReason(''); setReviewError(''); }
+  };
+
+  return (
+    <main className="space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+      {/* Page header */}
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">{c.libraryTitle}</h1>
+          <p className="mt-1 text-sm text-slate-500 max-w-2xl">{c.librarySubtitle}</p>
+        </div>
+        {canWrite && (
+          <button
+            onClick={() => navigate('/checklists/new')}
+            className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 transition-colors"
+          >
+            <Plus size={16} />
+            {c.newTemplate}
+          </button>
+        )}
+      </header>
+
+      {/* Governance notice */}
+      <div className="flex gap-3 rounded-xl border border-indigo-100 bg-indigo-50 p-3.5 text-sm text-slate-700">
+        <ShieldCheck className="shrink-0 text-blue-700 mt-0.5" size={18} />
+        <span>{c.governance}</span>
+      </div>
+
+      {/* Error */}
+      {error && (
+        <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-sm text-rose-700 flex items-start gap-2">
+          <AlertTriangle size={16} className="shrink-0 mt-0.5 text-rose-500" />
+          {error}
+        </div>
+      )}
+
+      {/* Search + filter bar */}
+      <div className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+        <div className="relative min-w-[220px] flex-1">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 rtl:left-auto rtl:right-3" />
+          <input
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder={c.search}
+            className="w-full rounded-lg border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-400 rtl:pl-3 rtl:pr-9"
+          />
+        </div>
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          <span className="whitespace-nowrap">{c.statusFilter}</span>
+          <select
+            value={status}
+            onChange={e => setStatus(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-sky-200"
+          >
+            <option value="">{c.allStatuses}</option>
+            {['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'].map(s => (
+              <option key={s} value={s}>{statusText(s, c)}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {/* Table */}
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <table className="w-full min-w-[860px] text-left text-sm" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
+          <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th className="px-4 py-3 whitespace-nowrap">{c.code}</th>
+              <th className="px-4 py-3">{c.title}</th>
+              <th className="px-4 py-3 whitespace-nowrap">{c.category}</th>
+              <th className="px-4 py-3 whitespace-nowrap">{c.version}</th>
+              <th className="px-4 py-3 whitespace-nowrap">{c.steps}</th>
+              <th className="px-4 py-3 whitespace-nowrap">{c.status}</th>
+              <th className="px-4 py-3 whitespace-nowrap">{c.updated}</th>
+              <th className="px-4 py-3 whitespace-nowrap text-right rtl:text-left">{c.actions}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {loading ? (
+              <tr>
+                <td colSpan={8} className="py-16 text-center text-slate-500">
+                  <Loader2 className="mx-auto mb-2 animate-spin" size={24} />
+                  {c.loading}
+                </td>
+              </tr>
+            ) : templates.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="py-16 text-center text-slate-500">
+                  <ClipboardCheck className="mx-auto mb-2 text-slate-300" size={28} />
+                  {c.noTemplates}
+                </td>
+              </tr>
+            ) : (
+              templates.map(item => {
+                const latest = item.latestVersion ?? item.versions?.[0];
+                const isItemPending = latest?.status === 'PENDING_APPROVAL';
+                const isItemDraftOrRejected = ['DRAFT', 'REJECTED', 'RETURNED_FOR_CHANGES'].includes(latest?.status ?? '');
+                return (
+                  <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-4 py-3">
+                      <bdi dir="ltr" className="font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">{item.templateCode}</bdi>
+                    </td>
+                    <td className="px-4 py-3 font-medium text-slate-900 max-w-[200px]">
+                      <span className="line-clamp-2">{latest?.title ?? '—'}</span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{item.category}</td>
+                    <td className="px-4 py-3">
+                      <bdi dir="ltr" className="font-mono text-xs text-slate-600 whitespace-nowrap">
+                        {latest?.versionNumber ? `v${latest.versionNumber}` : '—'}
+                      </bdi>
+                    </td>
+                    <td className="px-4 py-3 text-center font-semibold text-slate-700">
+                      {item.stepCount ?? latest?._count?.steps ?? 0}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge value={item.status} labels={c} />
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-xs text-slate-500">
+                      {new Date(item.updatedAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-end gap-1.5 rtl:justify-start">
+                        {/* View */}
+                        <button
+                          onClick={() => inspect(item.id)}
+                          disabled={inspecting}
+                          className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50 whitespace-nowrap"
+                        >
+                          <Eye size={12} />
+                          {c.view}
+                        </button>
+                        {/* Edit */}
+                        {canWrite && (
+                          <Link
+                            to={`/checklists/${item.id}/edit`}
+                            className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 whitespace-nowrap"
+                          >
+                            {c.edit}
+                          </Link>
+                        )}
+                        {/* Submit */}
+                        {canWrite && isItemDraftOrRejected && (
+                          <button
+                            disabled={busy}
+                            onClick={() => action(`/api/checklists/templates/${item.id}/submit`)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-sky-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-50 whitespace-nowrap"
+                          >
+                            <Send size={11} />
+                            {c.submit}
+                          </button>
+                        )}
+                        {/* Review */}
+                        {canReview && isItemPending && (
+                          <button
+                            onClick={() => openReview(item.id)}
+                            className="rounded-lg bg-indigo-100 px-2.5 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-200 whitespace-nowrap"
+                          >
+                            {c.review}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Inspect detail modal */}
+      {selected && (
+        <InspectModal
+          template={selected}
+          onClose={() => setSelected(null)}
+          canWrite={canWrite}
+          canReview={canReview}
+          busy={busy}
+          onSubmit={(id) => action(`/api/checklists/templates/${id}/submit`)}
+          onEdit={(id) => navigate(`/checklists/${id}/edit`)}
+          onReview={(tpl) => { setReview(tpl); setReason(''); setReviewError(''); }}
+          c={c}
+          isRtl={isRtl}
+        />
+      )}
+
+      {/* Review modal */}
+      {review && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+          dir={isRtl ? 'rtl' : 'ltr'}
+        >
+          <section className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-bold text-slate-900">{c.approvalTitle}</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {review.versions?.[0]?.title}
+                  {' · '}
+                  <bdi dir="ltr" className="font-mono">{review.templateCode}</bdi>
+                </p>
+              </div>
+              <StatusBadge value={review.versions?.[0]?.status ?? ''} labels={c} />
+              <button onClick={() => setReview(null)} className="text-slate-400 hover:text-slate-600" aria-label={c.close}>
+                <X size={20} />
+              </button>
+            </div>
+            {review.versions?.[0]?.description && (
+              <p className="mb-3 whitespace-pre-wrap text-sm text-slate-600">{review.versions[0].description}</p>
+            )}
+            <div className="mb-4 max-h-64 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">
+              {(review.versions?.[0]?.steps ?? []).map((step, index) => (
+                <article key={step.id ?? index} className="rounded-md bg-slate-50 p-3">
+                  <p className="text-sm font-semibold text-slate-800">{step.stepOrder}. {step.title} {!step.isRequired && <span className="font-normal text-slate-500">({c.optional})</span>}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{step.instructions}</p>
+                </article>
+              ))}
+            </div>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-700">{c.rejectionReason}</label>
+            <textarea
+              value={reason}
+              onChange={e => setReason(e.target.value)}
+              rows={4}
+              className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:ring-2 focus:ring-sky-200 resize-none"
+              placeholder={c.rejectionRequired}
+            />
+            {reviewError && <p className="mt-2 text-sm text-rose-600">{reviewError}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button onClick={() => setReview(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">
+                {c.cancel}
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => submitReview('REJECTED')}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {c.reject}
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => submitReview('APPROVED')}
+                className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              >
+                {c.approve}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+};

@@ -1,0 +1,555 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, GripVertical,
+  ImagePlus, Loader2, Plus, ShieldCheck, Sparkles, Trash2, X,
+} from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { ChecklistStep } from '../components/checklists/types';
+
+/* ------------------------------------------------------------------ */
+/*  Types                                                                */
+/* ------------------------------------------------------------------ */
+type DraftStep = ChecklistStep & { localId: string; imageFile?: File };
+
+const createStep = (): DraftStep => ({
+  localId: crypto.randomUUID(),
+  stepOrder: 1,
+  title: '',
+  instructions: '',
+  isRequired: true,
+});
+
+const errorText = (d: any, fallback: string) =>
+  d?.message || d?.error?.message || d?.error || fallback;
+
+/* ------------------------------------------------------------------ */
+/*  ChecklistBuilderPage                                                 */
+/* ------------------------------------------------------------------ */
+export const ChecklistBuilderPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const editing = !!id;
+  const { t, isRtl } = useLanguage();
+  const c = t.checklists;
+  const nav = useNavigate();
+
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('');
+  const [code, setCode] = useState('');
+  const [description, setDescription] = useState('');
+  const [steps, setSteps] = useState<DraftStep[]>([createStep()]);
+  const [loading, setLoading] = useState(editing);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState('');
+
+  /* ---------------------------------------------------------------- */
+  /*  Load existing template for edit                                   */
+  /* ---------------------------------------------------------------- */
+  useEffect(() => {
+    if (!id) return;
+    let alive = true;
+    (async () => {
+      try {
+        const r = await fetch(`/api/checklists/templates/${id}`, { credentials: 'include' });
+        const d = await r.json();
+        if (!r.ok || !d.success) throw new Error(errorText(d, c.loadError));
+        if (!alive) return;
+
+        const template = d.data;
+        // For editing: use the latest DRAFT/REJECTED version if present,
+        // otherwise fall back to the first version (APPROVED/PUBLISHED → will create new draft on save).
+        const version = template.versions?.[0] ?? null;
+
+        setCode(template.templateCode ?? '');
+        setCategory(template.category ?? '');
+        setTitle(version?.title ?? '');
+        setDescription(version?.description ?? '');
+        setSteps(
+          (version?.steps ?? []).map((s: ChecklistStep) => ({
+            ...s,
+            localId: crypto.randomUUID(),
+          }))
+        );
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : c.loadError);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [id]);
+
+  /* ---------------------------------------------------------------- */
+  /*  Step manipulation                                                 */
+  /* ---------------------------------------------------------------- */
+  const patchStep = (localId: string, patch: Partial<DraftStep>) =>
+    setSteps(prev => prev.map(s => s.localId === localId ? { ...s, ...patch } : s));
+
+  const move = (index: number, delta: number) =>
+    setSteps(prev => {
+      const next = [...prev];
+      const target = index + delta;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+
+  /* ---------------------------------------------------------------- */
+  /*  Quick import                                                      */
+  /* ---------------------------------------------------------------- */
+  const importSteps = () => {
+    const lines = importText.replace(/\r/g, '').split('\n');
+    const marker = /^\s*(?:[0-9٠-٩۰-۹]+[.)、]|[-*•])\s*/;
+    const hasMarkers = lines.some(line => marker.test(line));
+    let groups: string[][] = [];
+    if (hasMarkers) {
+      for (const line of lines) {
+        if (marker.test(line)) { groups.push([line.replace(marker, '').trim()]); }
+        else if (line.trim() && groups.length) { groups[groups.length - 1].push(line.trim()); }
+      }
+    } else {
+      groups = importText
+        .split(/\n\s*\n/)
+        .map(part => part.split('\n').map(x => x.trim()).filter(Boolean))
+        .filter(g => g.length > 0);
+    }
+    const imported: DraftStep[] = groups
+      .filter(g => g.join(' ').trim())
+      .map(g => {
+        const full = g.join('\n');
+        const optional = /\(optional\)|\(اختياري\)/i.test(full);
+        return {
+          localId: crypto.randomUUID(),
+          stepOrder: 1,
+          title: g[0].replace(/\s*\((?:optional|اختياري)\)/ig, '').trim(),
+          instructions: g.slice(1).join('\n').replace(/\s*\((?:optional|اختياري)\)/ig, '').trim(),
+          isRequired: !optional,
+        };
+      });
+    if (!imported.length) { setError(c.importEmpty); return; }
+    setSteps(imported);
+    setImportOpen(false);
+    setImportText('');
+    setError('');
+  };
+
+  /* ---------------------------------------------------------------- */
+  /*  Save                                                              */
+  /* ---------------------------------------------------------------- */
+  const save = async (submitForApproval: boolean) => {
+    setError('');
+    if (!title.trim() || !category.trim()) { setError(c.titleRequired); return; }
+    if (!steps.length || steps.some(s => !s.title.trim() || !s.instructions.trim())) {
+      setError(c.stepRequired);
+      return;
+    }
+    setSaving(true);
+
+    const body = {
+      ...(code.trim() ? { code: code.trim() } : {}),
+      title: title.trim(),
+      category: category.trim(),
+      description: description.trim() || null,
+      submitForApproval,
+      steps: steps.map((s, i) => ({
+        stepOrder: i + 1,
+        title: s.title.trim(),
+        instructions: s.instructions.trim(),
+        isRequired: s.isRequired,
+      })),
+    };
+
+    try {
+      const r = await fetch(
+        editing ? `/api/checklists/templates/${id}` : '/api/checklists/templates',
+        {
+          method: editing ? 'PUT' : 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      );
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(errorText(d, c.saveError));
+
+      // PUT returns { templateId, version } — POST returns { template, version }
+      const templateId = d.data?.template?.id ?? d.data?.templateId ?? id;
+
+      // Fetch saved template to get the new step IDs for image upload
+      const detailRes = await fetch(`/api/checklists/templates/${templateId}`, { credentials: 'include' });
+      const detail = await detailRes.json();
+      if (!detailRes.ok || !detail.success) throw new Error(errorText(detail, c.saveError));
+
+      // Find the most-recently-created version (first in list, ordered desc)
+      const savedVersion = detail.data.versions?.[0];
+
+      // Upload any pending step images
+      for (let i = 0; i < steps.length; i++) {
+        const s = steps[i];
+        if (s.imageFile && savedVersion?.steps?.[i]?.id) {
+          const form = new FormData();
+          form.append('file', s.imageFile);
+          const up = await fetch(
+            `/api/checklists/templates/${templateId}/steps/${savedVersion.steps[i].id}/image`,
+            { method: 'POST', credentials: 'include', body: form },
+          );
+          const uploadData = await up.json();
+          if (!up.ok || !uploadData.success) throw new Error(errorText(uploadData, c.saveError));
+        }
+      }
+
+      nav('/checklists');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : c.saveError);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /* ---------------------------------------------------------------- */
+  /*  Render                                                            */
+  /* ---------------------------------------------------------------- */
+  return (
+    <main className="mx-auto max-w-5xl space-y-6 pb-24" dir={isRtl ? 'rtl' : 'ltr'}>
+      {/* Back link */}
+      <Link
+        to="/checklists"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 hover:text-blue-900"
+      >
+        <ArrowLeft size={15} />
+        {t.common.back}
+      </Link>
+
+      {/* Page header */}
+      <header className="border-b border-slate-200 pb-4">
+        <h1 className="text-2xl font-bold text-slate-900">
+          {editing ? c.builderTitle : c.newBuilderTitle}
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">{c.governance}</p>
+      </header>
+
+      {/* Error */}
+      {error && (
+        <p role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-sm text-rose-700">
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <div className="flex justify-center py-16 text-slate-500">
+          <Loader2 className="animate-spin" size={28} />
+        </div>
+      ) : (
+        <>
+          {/* ── General Information card ── */}
+          <section className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div className="border-b border-slate-100 bg-slate-50 px-5 py-3.5 flex items-center gap-2">
+              <ShieldCheck size={16} className="text-slate-500 shrink-0" />
+              <div>
+                <h2 className="text-sm font-bold text-slate-800">{c.templateTitle ? 'General Information' : 'General Information'}</h2>
+                <p className="text-xs text-slate-500">{c.descriptionOptional ? 'Baseline metadata and category' : ''}</p>
+              </div>
+            </div>
+            <div className="grid gap-4 p-5 md:grid-cols-2">
+              {/* Title */}
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  {c.templateTitle} <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  required
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-400"
+                />
+              </div>
+              {/* Category */}
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  {c.categoryRequired} <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  required
+                  value={category}
+                  onChange={e => setCategory(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-400"
+                />
+              </div>
+              {/* Template code */}
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  {c.templateCode}
+                </label>
+                <input
+                  dir="ltr"
+                  value={code}
+                  onChange={e => setCode(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-mono text-left outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-400"
+                  placeholder="TPL-XXXX"
+                />
+              </div>
+              {/* Description */}
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  {c.descriptionOptional}
+                </label>
+                <textarea
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  rows={2}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-sky-200 resize-none"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* ── Steps header ── */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                {c.steps} <span className="text-slate-400 font-normal text-base">({steps.length})</span>
+              </h2>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setImportOpen(true)}
+                className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 transition-colors"
+              >
+                <Sparkles size={15} />
+                {c.importButton}
+              </button>
+              <button
+                onClick={() => setSteps(prev => [...prev, createStep()])}
+                className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-800 transition-colors"
+              >
+                <Plus size={15} />
+                {c.addStep}
+              </button>
+            </div>
+          </div>
+
+          {/* ── Step cards ── */}
+          <div className="space-y-3">
+            {steps.map((s, i) => (
+              <article
+                key={s.localId}
+                className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden"
+              >
+                {/* Step card header bar */}
+                <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <GripVertical size={16} className="text-slate-300 cursor-grab shrink-0" />
+                    <span
+                      dir="ltr"
+                      className="rounded-lg bg-blue-50 px-2.5 py-1 font-mono font-bold text-blue-700 text-sm"
+                    >
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                        s.isRequired
+                          ? 'bg-blue-50 text-blue-700'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {s.isRequired ? c.required : c.optional}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      title={c.moveUp}
+                      onClick={() => move(i, -1)}
+                      disabled={i === 0}
+                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30 transition-colors"
+                    >
+                      <ArrowUp size={15} />
+                    </button>
+                    <button
+                      title={c.moveDown}
+                      onClick={() => move(i, 1)}
+                      disabled={i === steps.length - 1}
+                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30 transition-colors"
+                    >
+                      <ArrowDown size={15} />
+                    </button>
+                    <button
+                      title={c.deleteStep}
+                      onClick={() => setSteps(prev => prev.filter((_, n) => n !== i))}
+                      className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 transition-colors"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Step card body */}
+                <div className="p-4 space-y-3">
+                  <div className="grid gap-3 md:grid-cols-[1fr_auto]">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        {c.stepTitle} <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        value={s.title}
+                        onChange={e => patchStep(s.localId, { title: e.target.value })}
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-400"
+                        placeholder={c.stepTitle}
+                      />
+                    </div>
+                    <div className="flex items-end pb-0.5">
+                      <label className="inline-flex items-center gap-2 text-sm cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={s.isRequired}
+                          onChange={e => patchStep(s.localId, { isRequired: e.target.checked })}
+                          className="h-4 w-4 rounded border-slate-300 text-sky-700 focus:ring-sky-200"
+                        />
+                        <span className="font-semibold text-slate-700">{c.required}</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">
+                      {c.instructions} <span className="text-rose-500">*</span>
+                    </label>
+                    <textarea
+                      value={s.instructions}
+                      onChange={e => patchStep(s.localId, { instructions: e.target.value })}
+                      rows={3}
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-sky-200 resize-y"
+                      placeholder={c.instructions}
+                    />
+                  </div>
+
+                  {/* Image upload */}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                      <ImagePlus size={14} />
+                      {c.uploadImage}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={e => patchStep(s.localId, { imageFile: e.target.files?.[0] })}
+                      />
+                    </label>
+                    {s.imageFile && (
+                      <span className="flex items-center gap-1 text-xs text-emerald-700">
+                        <CheckCircle2 size={12} />
+                        <bdi dir="ltr">{s.imageFile.name}</bdi>
+                      </span>
+                    )}
+                    {s.instructionalImages?.map(img => (
+                      <a
+                        key={img.id}
+                        href={`/api/checklist-instruction-images/${img.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-blue-700 hover:underline"
+                      >
+                        <bdi dir="ltr">{img.originalFilename}</bdi>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {steps.length === 0 && (
+            <div className="rounded-xl border-2 border-dashed border-slate-200 p-8 text-center text-slate-400">
+              <Plus size={24} className="mx-auto mb-2 opacity-40" />
+              <p className="text-sm">{c.empty}</p>
+            </div>
+          )}
+
+          {/* Image hint */}
+          <p className="rounded-lg bg-indigo-50 border border-indigo-100 p-3 text-xs text-slate-600">
+            {c.imageHint}
+          </p>
+
+          {/* Approval notice */}
+          <div className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <ShieldCheck size={18} className="shrink-0 text-indigo-600 mt-0.5" />
+            <div className="text-sm text-slate-600">
+              <span className="font-semibold text-slate-800">{c.approvalTitle ? 'Approval Workflow Notice' : 'Approval Workflow Notice'}: </span>
+              {c.governance}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Sticky footer */}
+      <footer className="fixed bottom-0 left-0 right-0 z-30 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white px-6 py-3 shadow-lg">
+        <button
+          onClick={() => nav('/checklists')}
+          className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+        >
+          {c.cancel}
+        </button>
+        <button
+          disabled={saving || loading}
+          onClick={() => save(false)}
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          {saving ? c.saving : c.saveDraft}
+        </button>
+        <button
+          disabled={saving || loading}
+          onClick={() => save(true)}
+          className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
+        >
+          {saving ? c.saving : c.submitSave}
+        </button>
+      </footer>
+
+      {/* Import modal */}
+      {importOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+          <section
+            className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl"
+            dir={isRtl ? 'rtl' : 'ltr'}
+          >
+            <header className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-bold text-slate-900">{c.importTitle}</h2>
+                <p className="mt-1 text-xs text-slate-500">{c.importHint}</p>
+              </div>
+              <button
+                onClick={() => setImportOpen(false)}
+                className="text-slate-400 hover:text-slate-600"
+                aria-label={c.cancel}
+              >
+                <X size={20} />
+              </button>
+            </header>
+            <textarea
+              value={importText}
+              onChange={e => setImportText(e.target.value)}
+              placeholder={c.importPlaceholder}
+              rows={12}
+              className="w-full rounded-xl border border-slate-200 p-3 font-mono text-sm outline-none focus:ring-2 focus:ring-sky-200 resize-none"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                onClick={() => setImportOpen(false)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+              >
+                {c.cancel}
+              </button>
+              <button
+                onClick={importSteps}
+                className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800"
+              >
+                {c.parseImport}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+};
