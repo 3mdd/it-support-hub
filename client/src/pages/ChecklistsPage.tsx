@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, CheckCircle2, CheckSquare, ChevronRight, ClipboardCheck,
-  Eye, Loader2, Plus, Search, Send, ShieldCheck, User, X,
+  Eye, Loader2, Play, Plus, Search, Send, ShieldCheck, User, X,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -44,12 +44,13 @@ interface InspectModalProps {
   onSubmit: (id: string) => Promise<boolean>;
   onEdit: (id: string) => void;
   onReview: (tpl: ChecklistTemplate) => void;
+  onRun: (versionId: string) => void;
   c: Record<string, string>;
   isRtl: boolean;
 }
 
 const InspectModal: React.FC<InspectModalProps> = ({
-  template, onClose, canWrite, canReview, busy, onSubmit, onEdit, onReview, c, isRtl,
+  template, onClose, canWrite, canReview, busy, onSubmit, onEdit, onReview, onRun, c, isRtl,
 }) => {
   const latest: ChecklistVersion | undefined = template.versions?.[0];
   const [selectedVersionId, setSelectedVersionId] = useState<string | undefined>(latest?.id);
@@ -59,6 +60,9 @@ const InspectModal: React.FC<InspectModalProps> = ({
   const steps = displayVersion?.steps ?? [];
   const isDraftOrRejected = ['DRAFT', 'REJECTED', 'RETURNED_FOR_CHANGES'].includes(latest?.status ?? '');
   const isPending = latest?.status === 'PENDING_APPROVAL';
+  const approvedVersion: ChecklistVersion | undefined = template.versions?.find(
+    (v: ChecklistVersion) => ['APPROVED', 'PUBLISHED'].includes(v.status),
+  );
 
   return (
     <div
@@ -241,6 +245,11 @@ const InspectModal: React.FC<InspectModalProps> = ({
               {c.edit}
             </button>
           )}
+          {canWrite && approvedVersion && (
+            <button onClick={() => onRun(approvedVersion.id)} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">
+              <Play size={14} />{c.run}
+            </button>
+          )}
           {canWrite && isDraftOrRejected && (
             <button
               disabled={busy}
@@ -288,6 +297,17 @@ export const ChecklistsPage: React.FC = () => {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [reviewError, setReviewError] = useState('');
+  const [executions, setExecutions] = useState<any[]>([]);
+  const [executionsLoading, setExecutionsLoading] = useState(true);
+  const [runVersionId, setRunVersionId] = useState('');
+  const [runTemplateTitle, setRunTemplateTitle] = useState('');
+  const [runModalOpen, setRunModalOpen] = useState(false);
+  const [clients, setClients] = useState<any[]>([]);
+  const [clientId, setClientId] = useState('');
+  const [ticketRef, setTicketRef] = useState('');
+  const [runNotes, setRunNotes] = useState('');
+  const [runBusy, setRunBusy] = useState(false);
+  const [runError, setRunError] = useState('');
 
   /* load list */
   const load = async () => {
@@ -308,6 +328,63 @@ export const ChecklistsPage: React.FC = () => {
     }
   };
   useEffect(() => { const timer = setTimeout(load, 220); return () => clearTimeout(timer); }, [query, status]);
+
+  const loadExecutions = async () => {
+    setExecutionsLoading(true);
+    try {
+      const r = await fetch('/api/checklists/executions', { credentials: 'include' });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d?.message || c.loadError);
+      setExecutions(d.data || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : c.loadError);
+    } finally {
+      setExecutionsLoading(false);
+    }
+  };
+  useEffect(() => { loadExecutions(); }, []);
+
+  const openRun = async (versionId: string, title: string) => {
+    setRunVersionId(versionId);
+    setRunTemplateTitle(title);
+    setClientId('');
+    setTicketRef('');
+    setRunNotes('');
+    setRunError('');
+    setRunModalOpen(true);
+    try {
+      const r = await fetch('/api/clients?status=active', { credentials: 'include' });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d?.message || c.loadError);
+      const clientRows = d.data?.items ?? d.data?.clients ?? d.data ?? d.clients ?? [];
+      const activeClients = (Array.isArray(clientRows) ? clientRows : []).filter(
+        (client: any) => client.isActive !== false || client.status === 'ACTIVE',
+      );
+      setClients(activeClients);
+      setClientId(activeClients[0]?.id ?? '');
+    } catch (e) {
+      setRunError(e instanceof Error ? e.message : c.loadError);
+    }
+  };
+
+  const startRun = async () => {
+    if (!clientId || !runVersionId) return;
+    setRunBusy(true);
+    setRunError('');
+    try {
+      const r = await fetch(`/api/clients/${clientId}/checklist-executions`, {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templateVersionId: runVersionId, externalTicketRef: ticketRef.trim() || undefined, notes: runNotes.trim() || undefined }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d?.message || c.startError);
+      navigate(`/checklist-executions/${d.data.id}`);
+    } catch (e) {
+      setRunError(e instanceof Error ? e.message : c.startError);
+    } finally {
+      setRunBusy(false);
+    }
+  };
 
   /* generic POST action */
   const action = async (url: string, body?: unknown): Promise<boolean> => {
@@ -466,6 +543,7 @@ export const ChecklistsPage: React.FC = () => {
             ) : (
               templates.map(item => {
                 const latest = item.latestVersion ?? item.versions?.[0];
+                const approvedVersion = item.activeVersion;
                 const isItemPending = latest?.status === 'PENDING_APPROVAL';
                 const isItemDraftOrRejected = ['DRAFT', 'REJECTED', 'RETURNED_FOR_CHANGES'].includes(latest?.status ?? '');
                 return (
@@ -502,6 +580,11 @@ export const ChecklistsPage: React.FC = () => {
                           <Eye size={12} />
                           {c.view}
                         </button>
+                        {canWrite && approvedVersion && ['APPROVED', 'PUBLISHED'].includes(approvedVersion.status) && (
+                          <button onClick={() => openRun(approvedVersion.id, approvedVersion.title)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap">
+                            <Play size={12} />{c.run}
+                          </button>
+                        )}
                         {/* Edit */}
                         {canWrite && (
                           <Link
@@ -552,10 +635,52 @@ export const ChecklistsPage: React.FC = () => {
           onSubmit={(id) => action(`/api/checklists/templates/${id}/submit`)}
           onEdit={(id) => navigate(`/checklists/${id}/edit`)}
           onReview={(tpl) => { setReview(tpl); setReason(''); setReviewError(''); }}
+          onRun={(versionId) => openRun(versionId, selected.versions?.find((v: ChecklistVersion) => v.id === versionId)?.title ?? '')}
           c={c}
           isRtl={isRtl}
         />
       )}
+
+      <section className="space-y-3">
+        <header>
+          <h2 className="text-lg font-bold text-slate-900">{c.recentExecutions}</h2>
+          <p className="mt-1 text-sm text-slate-500">{c.recentExecutionsHint}</p>
+        </header>
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+          <table className="w-full min-w-[1000px] text-left text-sm" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
+            <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500"><tr>
+              {[c.client, c.template, c.technician, c.progress, c.status, c.actions].map(label => <th key={label} className="px-4 py-3">{label}</th>)}
+            </tr></thead>
+            <tbody className="divide-y divide-slate-100">
+              {executionsLoading ? <tr><td colSpan={6} className="py-10 text-center text-slate-500"><Loader2 className="mx-auto mb-2 animate-spin" size={22} />{c.loading}</td></tr>
+                : executions.length === 0 ? <tr><td colSpan={6} className="py-10 text-center text-slate-500">{c.noRecentExecutions}</td></tr>
+                  : executions.slice(0, 10).map(run => <tr key={run.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3"><div className="font-medium text-slate-900">{isRtl ? run.client.nameAr || run.client.nameEn : run.client.nameEn || run.client.nameAr}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.client.code}</bdi></td>
+                    <td className="px-4 py-3"><div className="font-medium text-slate-900">{run.templateVersion.title}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.templateVersion.template.templateCode} · v{run.templateVersion.versionNumber}</bdi></td>
+                    <td className="px-4 py-3">{isRtl ? run.executedBy.fullNameAr || run.executedBy.fullNameEn : run.executedBy.fullNameEn || run.executedBy.fullNameAr}</td>
+                    <td className="px-4 py-3"><span dir="ltr">{run.completedStepCount || 0} / {run.totalStepCount || 0}</span></td>
+                    <td className="px-4 py-3"><StatusBadge value={run.status} labels={c} /></td>
+                    <td className="px-4 py-3"><button onClick={() => navigate(`/checklist-executions/${run.id}`)} className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100">{run.status === 'IN_PROGRESS' ? c.continue : c.open}</button></td>
+                  </tr>)}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {runModalOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" dir={isRtl ? 'rtl' : 'ltr'}>
+        <section className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-900">{c.startTitle}</h2><p className="mt-1 text-sm text-slate-600">{runTemplateTitle}</p></div><button onClick={() => setRunModalOpen(false)} aria-label={c.close} className="rounded p-1 text-slate-500 hover:bg-slate-100"><X size={18} /></button></div>
+          {runError && <p role="alert" className="mb-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{runError}</p>}
+          <label className="mb-1 block text-sm font-semibold text-slate-700">{c.selectClient}</label>
+          <select value={clientId} onChange={e => setClientId(e.target.value)} className="w-full rounded-lg border border-slate-200 px-3 py-2.5" disabled={!clients.length}>
+            <option value="">{clients.length ? c.selectClient : c.noActiveClients}</option>
+            {clients.map(client => <option key={client.id} value={client.id}>{client.nameEn} · {client.code}</option>)}
+          </select>
+          <label className="mb-1 mt-4 block text-sm font-semibold text-slate-700">{c.ticket}</label><input dir="ltr" value={ticketRef} onChange={e => setTicketRef(e.target.value)} className="w-full rounded-lg border border-slate-200 px-3 py-2.5" />
+          <label className="mb-1 mt-4 block text-sm font-semibold text-slate-700">{c.runNotes}</label><textarea value={runNotes} onChange={e => setRunNotes(e.target.value)} rows={3} className="w-full rounded-lg border border-slate-200 px-3 py-2.5" />
+          <div className="mt-5 flex justify-end gap-2"><button onClick={() => setRunModalOpen(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">{c.cancel}</button><button disabled={!clientId || runBusy} onClick={startRun} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><Play size={14} />{runBusy ? c.starting : c.startRun}</button></div>
+        </section>
+      </div>}
 
       {/* Review modal */}
       {review && (
