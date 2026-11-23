@@ -9,6 +9,7 @@ import {
   Edit3,
   Plus,
   FolderArchive,
+  FolderGit2,
   Key,
   CheckSquare,
   FileText,
@@ -30,6 +31,7 @@ import { useAuth } from '../context/AuthContext';
 import { DataCollectionHistoryTab } from '../components/client/DataCollectionHistoryTab';
 import { AccessCredentialsTab } from '../components/credentials/AccessCredentialsTab';
 import { ClientChecklistsTab } from '../components/checklists/ClientChecklistsTab';
+import { ClientNetworkPathsTab } from '../components/clients/ClientNetworkPathsTab';
 
 interface ClientProfileData {
   id: string;
@@ -61,7 +63,8 @@ export const ClientProfile: React.FC = () => {
   const navigate = useNavigate();
 
   const [client, setClient] = useState<ClientProfileData | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'credentials' | 'dataCollection' | 'checklists'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'credentials' | 'dataCollection' | 'checklists' | 'networkPaths'>('overview');
+  const [networkPathsCount, setNetworkPathsCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const updateChecklistCount = useCallback((count: number) => {
     setClient((prev) => prev ? { ...prev, _count: { ...prev._count, checklistExecutions: count } } : prev);
@@ -104,6 +107,15 @@ export const ClientProfile: React.FC = () => {
           technicalNotes: data.client.technicalNotes || '',
           isActive: data.client.isActive,
         });
+        // Fetch Network Paths count
+        fetch(`/api/clients/${id}/network-paths?includeInactive=true`, { credentials: 'include' })
+          .then((r) => r.json())
+          .then((pData) => {
+            if (pData.success && pData.data?.paths) {
+              setNetworkPathsCount(pData.data.paths.length);
+            }
+          })
+          .catch(() => {});
       }
     } catch (err) {
       console.error('Failed to load client profile:', err);
@@ -336,6 +348,25 @@ export const ClientProfile: React.FC = () => {
               className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-600 font-bold"
             >
               {client._count.checklistExecutions}
+            </span>
+          </button>
+
+          {/* Tab 5: Network Paths */}
+          <button
+            onClick={() => setActiveTab('networkPaths')}
+            className={`py-3 px-4 border-b-2 font-semibold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
+              activeTab === 'networkPaths'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+            }`}
+          >
+            <FolderGit2 className="w-4 h-4" />
+            <span>{t.clients.tabs.networkPaths}</span>
+            <span
+              dir="ltr"
+              className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-100 text-blue-700 font-bold"
+            >
+              {networkPathsCount}
             </span>
           </button>
         </nav>
@@ -579,6 +610,14 @@ export const ClientProfile: React.FC = () => {
       {/* TAB 4: CHECKLISTS */}
       {activeTab === 'checklists' && (
         <ClientChecklistsTab clientId={client.id} clientName={clientDisplayName} clientCode={client.code} onCountUpdate={updateChecklistCount} />
+      )}
+
+      {/* TAB 5: NETWORK PATHS */}
+      {activeTab === 'networkPaths' && (
+        <ClientNetworkPathsTab
+          clientId={client.id}
+          onCountChange={(cnt) => setNetworkPathsCount(cnt)}
+        />
       )}
 
       {/* Edit Client Modal */}

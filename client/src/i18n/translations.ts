@@ -88,6 +88,7 @@ export interface AppTranslations {
       credentials: string;
       dataCollection: string;
       checklists: string;
+      networkPaths: string;
     };
     overview: {
       basicInfoTitle: string;
@@ -200,6 +201,163 @@ export interface AppTranslations {
     new: string;
     edit: string;
   };
+  dashboard: {
+    title: string;
+    subtitle: string;
+    kpi: {
+      activeClients: string;
+      storedCredentials: string;
+      approvedChecklists: string;
+      pendingApprovals: string;
+      activeExecutions: string;
+      completedExecutions: string;
+      knowledgeArticles: string;
+      troubleshootingIssues: string;
+      softwareTools: string;
+      sqlSnippets: string;
+    };
+    recentActivity: string;
+    recentActivitySubtitle: string;
+    noActivity: string;
+    viewAllLogs: string;
+    viewModule: string;
+  };
+  networkPaths: {
+    title: string;
+    subtitle: string;
+    addPath: string;
+    editPath: string;
+    pathTitle: string;
+    pathTitlePlaceholder: string;
+    networkPath: string;
+    networkPathPlaceholder: string;
+    pathType: string;
+    username: string;
+    usernamePlaceholder: string;
+    description: string;
+    descriptionPlaceholder: string;
+    activeStatus: string;
+    copySuccess: string;
+    empty: string;
+    noMatch: string;
+    deleteConfirm: string;
+    deactivate: string;
+    activate: string;
+  };
+  knowledge: {
+    title: string;
+    subtitle: string;
+    tabGuides: string;
+    tabProblems: string;
+    newEntry: string;
+    editEntry: string;
+    searchPlaceholder: string;
+    allCategories: string;
+    allStatuses: string;
+    filterTag: string;
+    author: string;
+    reviewer: string;
+    notReviewed: string;
+    symptoms: string;
+    possibleCauses: string;
+    diagnosticSteps: string;
+    resolutionSteps: string;
+    affectedSystem: string;
+    summary: string;
+    content: string;
+    tags: string;
+    tagsPlaceholder: string;
+    emptyGuides: string;
+    emptyProblems: string;
+    published: string;
+    draft: string;
+    archived: string;
+    deleteConfirm: string;
+  };
+  software: {
+    title: string;
+    subtitle: string;
+    addSoftware: string;
+    editSoftware: string;
+    searchPlaceholder: string;
+    allCategories: string;
+    name: string;
+    vendor: string;
+    version: string;
+    category: string;
+    downloadLocation: string;
+    purpose: string;
+    installNotes: string;
+    copyInstallerPath: string;
+    copiedInstallerPath: string;
+    empty: string;
+    deleteConfirm: string;
+  };
+  sqlScripts: {
+    title: string;
+    subtitle: string;
+    addScript: string;
+    editScript: string;
+    searchPlaceholder: string;
+    allCategories: string;
+    allRiskLevels: string;
+    riskLevel: string;
+    targetSystem: string;
+    sqlCode: string;
+    parametersPrecautions: string;
+    copySql: string;
+    copiedSql: string;
+    riskLow: string;
+    riskMedium: string;
+    riskHigh: string;
+    riskCritical: string;
+    empty: string;
+    deleteConfirm: string;
+  };
+  settings: {
+    title: string;
+    subtitle: string;
+    tabAuditLogs: string;
+    tabUsers: string;
+    audit: {
+      searchPlaceholder: string;
+      filterAction: string;
+      filterEntity: string;
+      allActions: string;
+      allEntities: string;
+      timestamp: string;
+      actor: string;
+      action: string;
+      entity: string;
+      client: string;
+      ipAddress: string;
+      details: string;
+      empty: string;
+      pageOf: string;
+      previous: string;
+      next: string;
+    };
+    users: {
+      addUser: string;
+      editUser: string;
+      searchPlaceholder: string;
+      username: string;
+      email: string;
+      fullNameEn: string;
+      fullNameAr: string;
+      role: string;
+      preferredLanguage: string;
+      status: string;
+      password: string;
+      newPasswordOptional: string;
+      active: string;
+      inactive: string;
+      toggleStatus: string;
+      empty: string;
+      selfDeactivationWarning: string;
+      metrics: string;
+    };
+  };
 }
 
 export const translations: Record<Language, AppTranslations> = {
@@ -291,6 +449,7 @@ export const translations: Record<Language, AppTranslations> = {
         credentials: 'Access Credentials',
         dataCollection: 'Data Collection',
         checklists: 'Checklists',
+        networkPaths: 'Network Paths',
       },
       overview: {
         basicInfoTitle: 'Basic Client Information',
@@ -417,6 +576,163 @@ export const translations: Record<Language, AppTranslations> = {
       new: 'New Record',
       edit: 'Edit Record',
     },
+    dashboard: {
+      title: 'Operations Dashboard',
+      subtitle: 'Technical operations overview, live infrastructure KPIs, and latest activity trail',
+      kpi: {
+        activeClients: 'Active Clients',
+        storedCredentials: 'Stored Credentials',
+        approvedChecklists: 'Approved Checklists',
+        pendingApprovals: 'Pending Approvals',
+        activeExecutions: 'Active Executions',
+        completedExecutions: 'Completed Runs',
+        knowledgeArticles: 'Guides & Articles',
+        troubleshootingIssues: 'Troubleshooting KB',
+        softwareTools: 'Software & Tools',
+        sqlSnippets: 'SQL Scripts',
+      },
+      recentActivity: 'Recent Activity Feed',
+      recentActivitySubtitle: 'Latest system-wide technical operations and audit trail events',
+      noActivity: 'No technical activity recorded yet.',
+      viewAllLogs: 'View Full Audit Trail',
+      viewModule: 'Open Module',
+    },
+    networkPaths: {
+      title: 'Network & Share Paths',
+      subtitle: 'Central repository of UNC file shares, backup repositories, and server paths',
+      addPath: 'Add Network Path',
+      editPath: 'Edit Network Path',
+      pathTitle: 'Path Title / Label',
+      pathTitlePlaceholder: 'e.g. NAS Backup Share or Support Tools Drive',
+      networkPath: 'UNC / Network Path',
+      networkPathPlaceholder: 'e.g. \\\\NAS-SUPPORT-01\\Share\\Software',
+      pathType: 'Path Type',
+      username: 'Required Account / Access Role',
+      usernamePlaceholder: 'e.g. DOMAIN\\admin_svc or Anonymous',
+      description: 'Purpose & Access Instructions',
+      descriptionPlaceholder: 'Operational guidelines or required VPN connectivity notes...',
+      activeStatus: 'Active Path',
+      copySuccess: 'Network path copied to clipboard!',
+      empty: 'No network paths registered for this client yet.',
+      noMatch: 'No network paths match the current criteria.',
+      deleteConfirm: 'Are you sure you want to deactivate this network path?',
+      deactivate: 'Deactivate',
+      activate: 'Activate',
+    },
+    knowledge: {
+      title: 'Technical Knowledge Center',
+      subtitle: 'Operational runbooks, standard operating procedures, and diagnostic solutions',
+      tabGuides: 'Guides & Articles',
+      tabProblems: 'Problems & Solutions',
+      newEntry: 'New Knowledge Entry',
+      editEntry: 'Edit Knowledge Entry',
+      searchPlaceholder: 'Search articles, error codes, symptoms, or steps...',
+      allCategories: 'All Categories',
+      allStatuses: 'All Statuses',
+      filterTag: 'Filter by Tag',
+      author: 'Author',
+      reviewer: 'Reviewer',
+      notReviewed: 'Pending Review',
+      symptoms: 'Observed Symptoms',
+      possibleCauses: 'Potential Root Causes',
+      diagnosticSteps: 'Diagnostic & Triage Steps',
+      resolutionSteps: 'Step-by-Step Resolution',
+      affectedSystem: 'Target System / Technology',
+      summary: 'Executive Summary',
+      content: 'Article Content (Markdown)',
+      tags: 'Tags (comma-separated)',
+      tagsPlaceholder: 'e.g. active-directory, dns, sql-server',
+      emptyGuides: 'No guides or articles found.',
+      emptyProblems: 'No troubleshooting solutions found.',
+      published: 'Published',
+      draft: 'Draft',
+      archived: 'Archived',
+      deleteConfirm: 'Are you sure you want to delete this knowledge entry?',
+    },
+    software: {
+      title: 'Software & Tools Directory',
+      subtitle: 'Verified installation media, diagnostic utilities, and approved packages',
+      addSoftware: 'Add Software Item',
+      editSoftware: 'Edit Software Item',
+      searchPlaceholder: 'Search by software name, vendor, category, or purpose...',
+      allCategories: 'All Categories',
+      name: 'Software Name',
+      vendor: 'Vendor / Developer',
+      version: 'Version / Build',
+      category: 'Category',
+      downloadLocation: 'Installer / Share Path',
+      purpose: 'Technical Purpose',
+      installNotes: 'Installation & Deployment Notes',
+      copyInstallerPath: 'Copy Installer Path',
+      copiedInstallerPath: 'Installer path copied!',
+      empty: 'No software tools registered yet.',
+      deleteConfirm: 'Are you sure you want to delete this software item?',
+    },
+    sqlScripts: {
+      title: 'SQL Scripts Library',
+      subtitle: 'Standardized query templates, health checks, maintenance jobs, and diagnostics',
+      addScript: 'Add SQL Script',
+      editScript: 'Edit SQL Script',
+      searchPlaceholder: 'Search queries by title, description, or target system...',
+      allCategories: 'All Categories',
+      allRiskLevels: 'All Risk Levels',
+      riskLevel: 'Risk Level',
+      targetSystem: 'Target Database / System',
+      sqlCode: 'SQL Query / Code Block',
+      parametersPrecautions: 'Parameters, Prerequisites & Safety Precautions',
+      copySql: 'Copy SQL Query',
+      copiedSql: 'SQL Query copied to clipboard!',
+      riskLow: 'Low Risk (Read-Only / SELECT)',
+      riskMedium: 'Medium Risk (Filtered UPDATE / INSERT)',
+      riskHigh: 'High Risk (Schema DDL / Large UPDATE)',
+      riskCritical: 'Critical Risk (DROP / TRUNCATE / Maintenance)',
+      empty: 'No SQL scripts registered yet.',
+      deleteConfirm: 'Are you sure you want to delete this SQL script?',
+    },
+    settings: {
+      title: 'System Settings & Audit Governance',
+      subtitle: 'Compliance audit trail, security events, and user account management',
+      tabAuditLogs: 'Audit Trail & Compliance',
+      tabUsers: 'Staff User Management',
+      audit: {
+        searchPlaceholder: 'Search audit events by action, actor, client, or details...',
+        filterAction: 'Filter Action',
+        filterEntity: 'Filter Entity',
+        allActions: 'All Actions',
+        allEntities: 'All Entities',
+        timestamp: 'Timestamp',
+        actor: 'Actor / User',
+        action: 'Action Performed',
+        entity: 'Target Entity',
+        client: 'Client Context',
+        ipAddress: 'IP Address',
+        details: 'Audit Payload & Changes',
+        empty: 'No audit trail logs match the selected filters.',
+        pageOf: 'Page {page} of {totalPages} ({total} events)',
+        previous: 'Previous',
+        next: 'Next',
+      },
+      users: {
+        addUser: 'Add Staff User',
+        editUser: 'Edit User Account',
+        searchPlaceholder: 'Search users by name, username, or email...',
+        username: 'Username',
+        email: 'Official Email',
+        fullNameEn: 'Full Name (English)',
+        fullNameAr: 'Full Name (Arabic)',
+        role: 'System Role',
+        preferredLanguage: 'Language Preference',
+        status: 'Account Status',
+        password: 'Password',
+        newPasswordOptional: 'New Password (leave blank to keep current)',
+        active: 'Active Account',
+        inactive: 'Suspended / Inactive',
+        toggleStatus: 'Toggle Status',
+        empty: 'No user accounts found matching criteria.',
+        selfDeactivationWarning: 'You cannot deactivate or demote your own administrator account.',
+        metrics: 'Activity & Contributions',
+      },
+    },
   },
   AR: {
     app: {
@@ -506,6 +822,7 @@ export const translations: Record<Language, AppTranslations> = {
         credentials: 'بيانات الاعتماد',
         dataCollection: 'جمع البيانات',
         checklists: 'قوائم التحقق',
+        networkPaths: 'المسارات الشبكية',
       },
       overview: {
         basicInfoTitle: 'المعلومات الأساسية للعميل',
@@ -632,6 +949,163 @@ export const translations: Record<Language, AppTranslations> = {
       dataCollection: 'جمع البيانات',
       new: 'سجل جديد',
       edit: 'تعديل السجل',
+    },
+    dashboard: {
+      title: 'لوحة التحكم والعمليات',
+      subtitle: 'نظرة شاملة على العمليات الفنية، ومؤشرات البنية التحتية، وسجل الأنشطة الحية',
+      kpi: {
+        activeClients: 'العملاء النشطون',
+        storedCredentials: 'بيانات الاعتماد المحفوظة',
+        approvedChecklists: 'قوائم التحقق المعتمدة',
+        pendingApprovals: 'بانتظار الموافقة',
+        activeExecutions: 'تنفيذات جارية',
+        completedExecutions: 'تنفيذات مكتملة',
+        knowledgeArticles: 'الأدلة والمقالات',
+        troubleshootingIssues: 'حلول المشاكل الفنية',
+        softwareTools: 'البرامج والأدوات',
+        sqlSnippets: 'نصوص SQL',
+      },
+      recentActivity: 'سجل الأنشطة الفنية الأخيرة',
+      recentActivitySubtitle: 'أحدث العمليات التشغيلية وأحداث التدقيق المسجلة عبر النظام',
+      noActivity: 'لا توجد أنشطة فنية مسجلة حالياً.',
+      viewAllLogs: 'عرض سجل التدقيق الكامل',
+      viewModule: 'فتح الوحدة',
+    },
+    networkPaths: {
+      title: 'مسارات الشبكة والمشاركات',
+      subtitle: 'المستودع المركزي لمشاركات ملفات UNC ومستودعات النسخ الاحتياطي ومسارات الخوادم',
+      addPath: 'إضافة مسار شبكي',
+      editPath: 'تعديل المسار الشبكي',
+      pathTitle: 'عنوان / تسمية المسار',
+      pathTitlePlaceholder: 'مثال: مشاركة النسخ الاحتياطي NAS أو قرص الأدوات',
+      networkPath: 'مسار الشبكة / UNC',
+      networkPathPlaceholder: 'مثال: \\\\NAS-SUPPORT-01\\Share\\Software',
+      pathType: 'نوع المسار',
+      username: 'الحساب المطلوب / دور الوصول',
+      usernamePlaceholder: 'مثال: DOMAIN\\admin_svc أو وصول مجهول',
+      description: 'الغرض وتعليمات الوصول',
+      descriptionPlaceholder: 'إرشادات التشغيل أو متطلبات اتصال VPN...',
+      activeStatus: 'مسار نشط',
+      copySuccess: 'تم نسخ مسار الشبكة إلى الحافظة!',
+      empty: 'لم يتم تسجيل مسارات شبكية لهذا العميل حتى الآن.',
+      noMatch: 'لا توجد مسارات شبكية مطابقة للمعايير المحددة.',
+      deleteConfirm: 'هل أنت متأكد من رغبتك في تعطيل هذا المسار الشبكي؟',
+      deactivate: 'تعطيل',
+      activate: 'تفعيل',
+    },
+    knowledge: {
+      title: 'مركز المعرفة التقنية',
+      subtitle: 'أدلة التشغيل القياسية، وإجراءات العمل الموحدة، والحلول التشخيصية المعتمدة',
+      tabGuides: 'الأدلة والمقالات',
+      tabProblems: 'المشاكل والحلول',
+      newEntry: 'إضافة مدخلة معرفية جديدة',
+      editEntry: 'تعديل المدخلة المعرفية',
+      searchPlaceholder: 'ابحث في المقالات، أو رموز الأخطاء، أو الأعراض، أو خطوات الحل...',
+      allCategories: 'جميع الفئات',
+      allStatuses: 'جميع الحالات',
+      filterTag: 'تصفية حسب الوسم',
+      author: 'الكاتب',
+      reviewer: 'المراجع',
+      notReviewed: 'بانتظار المراجعة',
+      symptoms: 'الأعراض الملاحظة',
+      possibleCauses: 'الأسباب الجذرية المحتملة',
+      diagnosticSteps: 'خطوات التشخيص والفحص',
+      resolutionSteps: 'خطوات المعالجة خطوة بخطوة',
+      affectedSystem: 'النظام / التقنية المتأثرة',
+      summary: 'الملخص التنفيذي',
+      content: 'محتوى المقالة (Markdown)',
+      tags: 'الوسوم (مفصولة بفواصل)',
+      tagsPlaceholder: 'مثال: active-directory, dns, sql-server',
+      emptyGuides: 'لم يتم العثور على أي أدلة أو مقالات.',
+      emptyProblems: 'لم يتم العثور على أي حلول للمشاكل الفنية.',
+      published: 'منشور',
+      draft: 'مسودة',
+      archived: 'مؤرشف',
+      deleteConfirm: 'هل أنت متأكد من رغبتك في حذف هذه المدخلة المعرفية؟',
+    },
+    software: {
+      title: 'دليل البرامج والأدوات',
+      subtitle: 'وسائط التثبيت المعتمدة، وأدوات الفحص والتشخيص، والحزم البرمجية المصرح بها',
+      addSoftware: 'إضافة برنامج / أداة',
+      editSoftware: 'تعديل بيانات البرنامج',
+      searchPlaceholder: 'ابحث باسم البرنامج، أو المطور، أو الفئة، أو الغرض...',
+      allCategories: 'جميع الفئات',
+      name: 'اسم البرنامج',
+      vendor: 'الشركة المطورة / المصدر',
+      version: 'الإصدار / البناء',
+      category: 'الفئة',
+      downloadLocation: 'مسار التثبيت / المشاركة',
+      purpose: 'الغرض الفني',
+      installNotes: 'ملاحظات التثبيت والنشر',
+      copyInstallerPath: 'نسخ مسار المثبت',
+      copiedInstallerPath: 'تم نسخ مسار المثبت!',
+      empty: 'لم يتم تسجيل برامج أو أدوات حتى الآن.',
+      deleteConfirm: 'هل أنت متأكد من رغبتك في حذف هذا البرنامج؟',
+    },
+    sqlScripts: {
+      title: 'مكتبة نصوص SQL',
+      subtitle: 'قوالب الاستعلامات الموحدة، وفحوصات السلامة، ومهام الصيانة الدورية والتشخيص',
+      addScript: 'إضافة نص SQL',
+      editScript: 'تعديل نص SQL',
+      searchPlaceholder: 'ابحث في الاستعلامات بالعنوان، أو الوصف، أو النظام المستهدف...',
+      allCategories: 'جميع الفئات',
+      allRiskLevels: 'جميع مستويات الخطورة',
+      riskLevel: 'مستوى الخطورة',
+      targetSystem: 'قاعدة البيانات / النظام المستهدف',
+      sqlCode: 'استعلام SQL / كود الاستعلام',
+      parametersPrecautions: 'المعلمات، والمتطلبات المسبقة واحتياطات الأمان',
+      copySql: 'نسخ استعلام SQL',
+      copiedSql: 'تم نسخ كود SQL إلى الحافظة!',
+      riskLow: 'خطورة منخفضة (قراءة فقط / SELECT)',
+      riskMedium: 'خطورة متوسطة (تعديل مصفى UPDATE / INSERT)',
+      riskHigh: 'خطورة عالية (تعديل الهيكل DDL / تحديث واسع)',
+      riskCritical: 'خطورة حرجة (حذف شامل DROP / TRUNCATE / صيانة)',
+      empty: 'لم يتم تسجيل نصوص SQL حتى الآن.',
+      deleteConfirm: 'هل أنت متأكد من رغبتك في حذف هذا النص البرمجي؟',
+    },
+    settings: {
+      title: 'إعدادات النظام وحوكمة التدقيق',
+      subtitle: 'سجل التدقيق والامتثال، والأحداث الأمنية، وإدارة حسابات المستخدمين',
+      tabAuditLogs: 'سجل التدقيق والامتثال',
+      tabUsers: 'إدارة حسابات الفريق',
+      audit: {
+        searchPlaceholder: 'ابحث في أحداث التدقيق بالإجراء، أو المستخدم، أو العميل، أو التفاصيل...',
+        filterAction: 'تصفية حسب الإجراء',
+        filterEntity: 'تصفية حسب الكيان',
+        allActions: 'جميع الإجراءات',
+        allEntities: 'جميع الكيانات',
+        timestamp: 'التوقيت',
+        actor: 'المستخدم / المنفذ',
+        action: 'الإجراء المنفذ',
+        entity: 'الكيان المستهدف',
+        client: 'سياق العميل',
+        ipAddress: 'عنوان IP',
+        details: 'بيانات الحمولة والتغييرات',
+        empty: 'لا توجد سجلات تدقيق مطابقة للفلاتر المحددة.',
+        pageOf: 'صفحة {page} من {totalPages} (إجمالي {total} حدث)',
+        previous: 'السابق',
+        next: 'التالي',
+      },
+      users: {
+        addUser: 'إضافة مستخدم جديد',
+        editUser: 'تعديل بيانات الحساب',
+        searchPlaceholder: 'ابحث عن المستخدمين بالاسم، أو اسم المستخدم، أو البريد...',
+        username: 'اسم المستخدم',
+        email: 'البريد الإلكتروني الرسمي',
+        fullNameEn: 'الاسم الكامل (بالإنجليزية)',
+        fullNameAr: 'الاسم الكامل (بالعربية)',
+        role: 'الدور في النظام',
+        preferredLanguage: 'اللغة المفضلة',
+        status: 'حالة الحساب',
+        password: 'كلمة المرور',
+        newPasswordOptional: 'كلمة المرور الجديدة (اتركها فارغة للاحتفاظ بالحالية)',
+        active: 'حساب نشط',
+        inactive: 'معلق / غير نشط',
+        toggleStatus: 'تبديل الحالة',
+        empty: 'لم يتم العثور على حسابات مستخدمين مطابقة.',
+        selfDeactivationWarning: 'لا يمكنك تعطيل حسابك الإداري الخاص أو تغيير دوره.',
+        metrics: 'النشاط والمساهمات',
+      },
     },
   },
 };
