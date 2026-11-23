@@ -9,6 +9,10 @@ import { clientsRouter } from './routes/clients.js';
 import { dataCollectionRouter } from './routes/dataCollection.js';
 import { credentialsRouter } from './routes/credentials.js';
 import { checklistsRouter } from './routes/checklists.js';
+import { dashboardRouter } from './routes/dashboard.js';
+import { networkPathsRouter } from './routes/networkPaths.js';
+import { knowledgeRouter } from './routes/knowledge.js';
+import { adminRouter } from './routes/admin.js';
 
 const app = express();
 
@@ -65,6 +69,10 @@ app.use('/api/clients', clientsRouter);
 app.use('/api', dataCollectionRouter);
 app.use('/api', credentialsRouter);
 app.use('/api', checklistsRouter);
+app.use('/api/dashboard', dashboardRouter);
+app.use('/api', networkPathsRouter);
+app.use('/api/knowledge', knowledgeRouter);
+app.use('/api', adminRouter);
 
 // Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {

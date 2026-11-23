@@ -421,6 +421,329 @@ async function main() {
     }
   }
 
+  // 7. Seed Client Network Paths (linked to CL-9042)
+  console.log('Seeding prototype client network paths...');
+  const networkPathsSeed = [
+    {
+      title: 'ERP Shared Database Backups',
+      path: '\\\\NAS-SUPPORT-01\\ClientBackups\\CL-9042',
+      description: 'Primary network share for automated daily SQL backups and disaster recovery images',
+      pathType: 'UNC',
+      username: 'backup_agent',
+      isActive: true,
+    },
+    {
+      title: 'Finance Department Staging Volume',
+      path: '\\\\FILESRV-01\\FinanceShare\\Staging',
+      description: 'Departmental network folder for monthly ledger exports and audited tax documents',
+      pathType: 'UNC',
+      username: 'ABC\\FinanceLead',
+      isActive: true,
+    },
+    {
+      title: 'Application Installers Repository',
+      path: '\\\\NAS-SUPPORT-01\\Software\\ApprovedDeployments',
+      description: 'Local repository of pre-configured client setup packages and drivers',
+      pathType: 'UNC',
+      username: null,
+      isActive: true,
+    },
+  ];
+
+  for (const np of networkPathsSeed) {
+    const existing = await prisma.clientNetworkPath.findFirst({
+      where: { clientId, title: np.title },
+    });
+    if (!existing) {
+      await prisma.clientNetworkPath.create({
+        data: {
+          clientId,
+          title: np.title,
+          path: np.path,
+          description: np.description,
+          pathType: np.pathType,
+          username: np.username,
+          isActive: np.isActive,
+        },
+      });
+      console.log(`  ✓ Created network path: ${np.title}`);
+    } else {
+      console.log(`  • Network path already exists: ${np.title}`);
+    }
+  }
+
+  // 8. Seed Knowledge Articles (Technical Knowledge Center: Guides & Articles)
+  console.log('Seeding prototype knowledge articles...');
+  const knowledgeArticlesSeed = [
+    {
+      entryCode: 'KB-1001',
+      entryType: 'GUIDE_ARTICLE',
+      category: 'Database Administration',
+      title: 'Microsoft SQL Server 2022 Installation and Standard Hardening',
+      summary: 'Comprehensive guide for installing SQL Server 2022 Enterprise on Windows Server with standard storage layout, memory limits, and service accounts.',
+      bodyMarkdown: `## Overview
+This SOP details the installation and hardening standards for SQL Server 2022 on all client environments.
+
+### 1. Storage Configuration
+Ensure TempDB is allocated on a dedicated fast storage volume. Allocate at least 8 equal-sized data files matching logical CPU core counts up to 8.
+
+### 2. Service Accounts
+- Database Engine: Use dedicated gMSA or domain service account (e.g., \`sa_svc_sql\`).
+- SQL Server Agent: Configure dedicated non-administrative service account.
+
+### 3. Memory & Network Configuration
+- Set Max Server Memory to 85% of total physical host RAM to avoid OS page starvation.
+- Enable TCP/IP protocol in SQL Server Configuration Manager and bind explicitly to port 1433.
+- Test connectivity from application subnet using PowerShell \`Test-NetConnection -Port 1433\`.`,
+      affectedSystem: 'Microsoft SQL Server 2022',
+      status: 'PUBLISHED',
+      authorId: seededUsers['david'],
+      reviewedById: seededUsers['david'],
+      tags: ['sql-server', 'hardening', 'installation'],
+    },
+    {
+      entryCode: 'KB-1002',
+      entryType: 'GUIDE_ARTICLE',
+      category: 'Endpoint Deployment',
+      title: 'Client Workstation Windows 11 Staging & Domain Join Standard',
+      summary: 'Standard operating procedure for provisioning Windows 11 Enterprise workstations, joining ABC.LOCAL domain, and applying baseline BitLocker encryption.',
+      bodyMarkdown: `## Staging Preparation
+1. Verify TPM 2.0 and UEFI Secure Boot are enabled in BIOS.
+2. Install corporate Windows 11 Enterprise image from approved USB media.
+3. Configure primary local administrator account with standard temporary key.
+
+## Domain Join Steps
+1. Assign host to Provisioning VLAN (192.168.10.0/24).
+2. Set DNS servers to Primary Domain Controller (10.10.20.10).
+3. Join domain \`ABC.LOCAL\` using authorized technician credential.
+4. Reboot and verify Group Policy application with \`gpresult /r\`.`,
+      affectedSystem: 'Windows 11 Enterprise',
+      status: 'PUBLISHED',
+      authorId: seededUsers['tariq'],
+      reviewedById: seededUsers['david'],
+      tags: ['windows-11', 'domain-join', 'bitlocker'],
+    },
+  ];
+
+  for (const art of knowledgeArticlesSeed) {
+    const existing = await prisma.knowledgeEntry.findUnique({
+      where: { entryCode: art.entryCode },
+    });
+    if (!existing) {
+      const created = await prisma.knowledgeEntry.create({
+        data: {
+          entryCode: art.entryCode,
+          entryType: art.entryType,
+          category: art.category,
+          title: art.title,
+          summary: art.summary,
+          bodyMarkdown: art.bodyMarkdown,
+          affectedSystem: art.affectedSystem,
+          status: art.status,
+          authorId: art.authorId,
+          reviewedById: art.reviewedById,
+        },
+      });
+      for (const t of art.tags) {
+        const tag = await prisma.tag.upsert({
+          where: { slug: t },
+          create: { nameEn: t, nameAr: t, slug: t },
+          update: {},
+        });
+        await prisma.knowledgeEntryTag.create({
+          data: { knowledgeEntryId: created.id, tagId: tag.id },
+        }).catch(() => {});
+      }
+      console.log(`  ✓ Created knowledge article: ${art.entryCode} - ${art.title}`);
+    } else {
+      console.log(`  • Knowledge article already exists: ${art.entryCode}`);
+    }
+  }
+
+  // 9. Seed Troubleshooting Issues (Technical Knowledge Center: Problems & Solutions)
+  console.log('Seeding prototype troubleshooting issues...');
+  const troubleshootingSeed = [
+    {
+      entryCode: 'PRB-2001',
+      entryType: 'PROBLEM_SOLUTION',
+      category: 'Database Connectivity',
+      title: 'SQL Server Connection Error 10054 / TCP Connection Forcefully Closed',
+      summary: 'Resolves intermittent client disconnections when application server establishes TLS connection to SQL Server.',
+      symptoms: 'A transport-level error has occurred when receiving results from the server. (provider: TCP Provider, error: 0 - An existing connection was forcibly closed by the remote host). Client applications log timeout exception after 30 seconds.',
+      possibleCauses: 'TLS 1.2 cipher suite mismatch between Windows Server 2022 and legacy client ODBC driver, or TCP Chimney Offload resetting stale keep-alive sockets.',
+      diagnosticSteps: '1. Check Windows System event log for Schannel event ID 36871.\n2. Verify TLS 1.2 client and server protocols in registry under HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols.\n3. Test port with PowerShell: Test-NetConnection -ComputerName 10.10.20.15 -Port 1433.',
+      resolutionSteps: '1. Upgrade client machine to Microsoft ODBC Driver 18 for SQL Server.\n2. In ODBC connection string, specify Encrypt=Optional or TrustServerCertificate=True if certificate validation is handled internally.\n3. Run netsh int tcp set global chimney=disabled on the database server.\n4. Restart SQL Server instance during maintenance window.',
+      affectedSystem: 'SQL Server 2022 / ODBC 18',
+      status: 'PUBLISHED',
+      authorId: seededUsers['david'],
+      reviewedById: seededUsers['david'],
+      tags: ['sql-server', 'network', 'tls', 'connectivity'],
+    },
+    {
+      entryCode: 'PRB-2002',
+      entryType: 'PROBLEM_SOLUTION',
+      category: 'Email & Productivity',
+      title: 'Outlook OST File Synchronization Failure After Mailbox Migration',
+      summary: 'Fixes persistent 0x8004010F error when Outlook client cannot synchronize cached offline folders after hybrid Exchange migration.',
+      symptoms: 'Error 0x8004010F: The operation failed. An object cannot be found. Outlook status bar displays "Disconnected" or "Need Password" repeatedly.',
+      possibleCauses: 'Corrupted local offline cache (.ost) referencing obsolete on-premise Exchange GUID, or outdated autodiscover SCP record in Active Directory.',
+      diagnosticSteps: '1. Hold Ctrl and right-click Outlook system tray icon; select "Test E-mail AutoConfiguration".\n2. Inspect %LOCALAPPDATA%\\Microsoft\\Outlook folder for oversized or locked .ost files.',
+      resolutionSteps: '1. Completely exit Outlook and ensure OUTLOOK.EXE process is terminated.\n2. Navigate to %LOCALAPPDATA%\\Microsoft\\Outlook and rename user.ost to user.ost.old.\n3. Open Control Panel > Mail > Show Profiles, create a new profile named "Office365".\n4. Re-authenticate via Modern Authentication prompt and allow initial mailbox sync over wired connection.',
+      affectedSystem: 'Microsoft 365 / Outlook 2021',
+      status: 'PUBLISHED',
+      authorId: seededUsers['tariq'],
+      reviewedById: seededUsers['david'],
+      tags: ['outlook', 'email', 'cache', 'office'],
+    },
+  ];
+
+  for (const prb of troubleshootingSeed) {
+    const existing = await prisma.knowledgeEntry.findUnique({
+      where: { entryCode: prb.entryCode },
+    });
+    if (!existing) {
+      const created = await prisma.knowledgeEntry.create({
+        data: {
+          entryCode: prb.entryCode,
+          entryType: prb.entryType,
+          category: prb.category,
+          title: prb.title,
+          summary: prb.summary,
+          symptoms: prb.symptoms,
+          possibleCauses: prb.possibleCauses,
+          diagnosticSteps: prb.diagnosticSteps,
+          resolutionSteps: prb.resolutionSteps,
+          affectedSystem: prb.affectedSystem,
+          status: prb.status,
+          authorId: prb.authorId,
+          reviewedById: prb.reviewedById,
+        },
+      });
+      for (const t of prb.tags) {
+        const tag = await prisma.tag.upsert({
+          where: { slug: t },
+          create: { nameEn: t, nameAr: t, slug: t },
+          update: {},
+        });
+        await prisma.knowledgeEntryTag.create({
+          data: { knowledgeEntryId: created.id, tagId: tag.id },
+        }).catch(() => {});
+      }
+      console.log(`  ✓ Created troubleshooting issue: ${prb.entryCode} - ${prb.title}`);
+    } else {
+      console.log(`  • Troubleshooting issue already exists: ${prb.entryCode}`);
+    }
+  }
+
+  // 10. Seed Software & Tools
+  console.log('Seeding prototype software items & tools...');
+  const softwareSeed = [
+    {
+      name: 'SQL Server Management Studio (SSMS)',
+      category: 'Database Utilities',
+      version: 'v20.2',
+      vendor: 'Microsoft Corporation',
+      downloadLocation: '\\\\NAS-SUPPORT-01\\Software\\DB\\SSMS-Setup-ENU-20.2.exe',
+      installNotes: 'Silent unattended switch: SSMS-Setup-ENU.exe /Install /Passive /NoRestart. Requires .NET Desktop Runtime 8.0.',
+      purpose: 'Approved integrated management client for SQL Server 2017-2022 instances, query profiling, and backup verification.',
+    },
+    {
+      name: 'Wireshark Network Protocol Analyzer',
+      category: 'Network Diagnostics',
+      version: '4.2.4 (x64)',
+      vendor: 'Wireshark Foundation',
+      downloadLocation: '\\\\NAS-SUPPORT-01\\Software\\Network\\Wireshark-win64-4.2.4.exe',
+      installNotes: 'Includes Npcap 1.79. Ensure "Restrict Npcap driver access to Administrators only" checkbox is checked.',
+      purpose: 'Packet analysis utility for diagnosing client/server TCP handshake latency, TLS negotiation errors, and DNS drops.',
+    },
+    {
+      name: '7-Zip Enterprise Archiver',
+      category: 'File Utilities',
+      version: '24.09 (MSI)',
+      vendor: 'Igor Pavlov',
+      downloadLocation: '\\\\NAS-SUPPORT-01\\Software\\Tools\\7z2409-x64.msi',
+      installNotes: 'Silent deployment command: msiexec /i 7z2409-x64.msi /qn ALLUSERS=1.',
+      purpose: 'High compression ratio file archiver used by technicians to consolidate and compress client data collection archives.',
+    },
+  ];
+
+  for (const sw of softwareSeed) {
+    const existing = await prisma.softwareItem.findFirst({
+      where: { name: sw.name, isDeleted: false },
+    });
+    if (!existing) {
+      await prisma.softwareItem.create({ data: sw });
+      console.log(`  ✓ Created software item: ${sw.name} (${sw.version})`);
+    } else {
+      console.log(`  • Software item already exists: ${sw.name}`);
+    }
+  }
+
+  // 11. Seed SQL Snippets
+  console.log('Seeding prototype SQL snippets...');
+  const sqlSnippetsSeed = [
+    {
+      title: 'Check Database Physical Integrity & Allocation (DBCC CHECKDB)',
+      category: 'Health & Diagnostics',
+      description: 'Executes physical-only consistency checks on client database files with minimal CPU and I/O overhead.',
+      targetSystem: 'Microsoft SQL Server 2017 - 2022',
+      riskLevel: 'LOW',
+      sqlCode: `DBCC CHECKDB (N'ABC_ERP') WITH PHYSICAL_ONLY, NO_INFOMSGS, ALL_ERRORMSGS;`,
+      parametersAndPrecautions: 'Replace ABC_ERP with target client database name. Safe to execute during business hours; PHYSICAL_ONLY skips intensive logical validation.',
+    },
+    {
+      title: 'Identify Active Blocked Sessions and Locking Heads',
+      category: 'Performance Tuning',
+      description: 'Queries dynamic management views to locate blocked queries, wait types, execution duration, and root blocking SPIDs.',
+      targetSystem: 'Microsoft SQL Server (All Versions)',
+      riskLevel: 'LOW',
+      sqlCode: `SELECT
+    r.session_id,
+    r.status,
+    r.blocking_session_id AS blocked_by,
+    r.wait_type,
+    r.wait_time / 1000 AS wait_time_sec,
+    r.cpu_time,
+    r.total_elapsed_time / 1000 AS elapsed_sec,
+    SUBSTRING(t.text, (r.statement_start_offset/2)+1,
+        (((CASE r.statement_end_offset
+            WHEN -1 THEN DATALENGTH(t.text)
+            ELSE r.statement_end_offset
+        END) - r.statement_start_offset)/2) + 1) AS active_statement
+FROM sys.dm_exec_requests r
+CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) t
+WHERE r.session_id > 50
+ORDER BY r.total_elapsed_time DESC;`,
+      parametersAndPrecautions: 'Read-only DMV query. Safe to run anytime. Filter sessions where blocked_by <> 0 to track the root blocking lead.',
+    },
+    {
+      title: 'Online Rebuild of Fragmented Table Indexes',
+      category: 'Database Maintenance',
+      description: 'Rebuilds high fragmentation table indexes with ONLINE=ON to ensure zero user downtime during working periods.',
+      targetSystem: 'SQL Server Enterprise / Standard 2019+',
+      riskLevel: 'MEDIUM',
+      sqlCode: `ALTER INDEX ALL ON [dbo].[Transactions]
+REBUILD WITH (
+    FILLFACTOR = 90,
+    ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 5 MINUTES, ABORT_AFTER_WAIT = SELF)),
+    SORT_IN_TEMPDB = ON
+);`,
+      parametersAndPrecautions: 'Ensure database transaction log drive has sufficient headroom (at least 2x the table size). Requires SQL Server Enterprise or Standard edition.',
+    },
+  ];
+
+  for (const snip of sqlSnippetsSeed) {
+    const existing = await prisma.sqlSnippet.findFirst({
+      where: { title: snip.title, isDeleted: false },
+    });
+    if (!existing) {
+      await prisma.sqlSnippet.create({ data: snip });
+      console.log(`  ✓ Created SQL snippet: ${snip.title} [${snip.riskLevel}]`);
+    } else {
+      console.log(`  • SQL snippet already exists: ${snip.title}`);
+    }
+  }
+
   console.log('\n✅ Database seeding completed successfully.');
 }
 
