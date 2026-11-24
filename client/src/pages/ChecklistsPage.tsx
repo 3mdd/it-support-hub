@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, CheckCircle2, CheckSquare, ChevronRight, ClipboardCheck,
-  Eye, Loader2, Play, Plus, Search, Send, ShieldCheck, User, X,
+  AlertTriangle, Ban, CheckCircle2, CheckSquare, ChevronRight, ClipboardCheck,
+  Eye, Loader2, Play, Plus, Search, Send, ShieldCheck, Trash2, User, X,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -16,8 +16,12 @@ const statusCls = (s: string) => {
     return 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200';
   if (s === 'PENDING_APPROVAL')
     return 'bg-amber-50 text-amber-700 ring-1 ring-amber-200';
-  if (s === 'REJECTED' || s === 'RETURNED_FOR_CHANGES')
+  if (s === 'REJECTED' || s === 'RETURNED_FOR_CHANGES' || s === 'CANCELLED' || s === 'STOPPED')
     return 'bg-rose-50 text-rose-700 ring-1 ring-rose-200';
+  if (s === 'COMPLETED')
+    return 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200';
+  if (s === 'IN_PROGRESS')
+    return 'bg-blue-50 text-blue-700 ring-1 ring-blue-200';
   return 'bg-slate-100 text-slate-600 ring-1 ring-slate-200';
 };
 
@@ -309,6 +313,13 @@ export const ChecklistsPage: React.FC = () => {
   const [runBusy, setRunBusy] = useState(false);
   const [runError, setRunError] = useState('');
 
+  // Cancel & Delete execution modal states
+  const [cancelTarget, setCancelTarget] = useState<any | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancellingRun, setCancellingRun] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [deletingRun, setDeletingRun] = useState(false);
+
   /* load list */
   const load = async () => {
     setLoading(true);
@@ -343,6 +354,47 @@ export const ChecklistsPage: React.FC = () => {
     }
   };
   useEffect(() => { loadExecutions(); }, []);
+
+  const confirmCancelRun = async () => {
+    if (!cancelTarget) return;
+    setCancellingRun(true);
+    try {
+      const r = await fetch(`/api/checklist-executions/${cancelTarget.id}/cancel`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: cancelReason.trim() || undefined }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d?.message || c.actionError);
+      setCancelTarget(null);
+      setCancelReason('');
+      await loadExecutions();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : c.actionError);
+    } finally {
+      setCancellingRun(false);
+    }
+  };
+
+  const confirmDeleteRun = async () => {
+    if (!deleteTarget) return;
+    setDeletingRun(true);
+    try {
+      const r = await fetch(`/api/checklist-executions/${deleteTarget.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      const d = await r.json();
+      if (!r.ok || !d.success) throw new Error(d?.message || c.actionError);
+      setDeleteTarget(null);
+      await loadExecutions();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : c.actionError);
+    } finally {
+      setDeletingRun(false);
+    }
+  };
 
   const openRun = async (versionId: string, title: string) => {
     setRunVersionId(versionId);
@@ -654,14 +706,49 @@ export const ChecklistsPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {executionsLoading ? <tr><td colSpan={6} className="py-10 text-center text-slate-500"><Loader2 className="mx-auto mb-2 animate-spin" size={22} />{c.loading}</td></tr>
                 : executions.length === 0 ? <tr><td colSpan={6} className="py-10 text-center text-slate-500">{c.noRecentExecutions}</td></tr>
-                  : executions.slice(0, 10).map(run => <tr key={run.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3"><div className="font-medium text-slate-900">{isRtl ? run.client.nameAr || run.client.nameEn : run.client.nameEn || run.client.nameAr}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.client.code}</bdi></td>
-                    <td className="px-4 py-3"><div className="font-medium text-slate-900">{run.templateVersion.title}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.templateVersion.template.templateCode} · v{run.templateVersion.versionNumber}</bdi></td>
-                    <td className="px-4 py-3">{isRtl ? run.executedBy.fullNameAr || run.executedBy.fullNameEn : run.executedBy.fullNameEn || run.executedBy.fullNameAr}</td>
-                    <td className="px-4 py-3"><span dir="ltr">{run.completedStepCount || 0} / {run.totalStepCount || 0}</span></td>
-                    <td className="px-4 py-3"><StatusBadge value={run.status} labels={c} /></td>
-                    <td className="px-4 py-3"><button onClick={() => navigate(`/checklist-executions/${run.id}`)} className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100">{run.status === 'IN_PROGRESS' ? c.continue : c.open}</button></td>
-                  </tr>)}
+                  : executions.slice(0, 10).map(run => {
+                    const canCancelThis = canWrite && run.status === 'IN_PROGRESS';
+                    const canDeleteThis = canWrite && run.status !== 'COMPLETED' && (user?.role === 'ADMIN' || user?.role === 'APPROVER' || run.executedBy?.id === user?.id);
+                    return (
+                      <tr key={run.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3"><div className="font-medium text-slate-900">{isRtl ? run.client.nameAr || run.client.nameEn : run.client.nameEn || run.client.nameAr}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.client.code}</bdi></td>
+                        <td className="px-4 py-3"><div className="font-medium text-slate-900">{run.templateVersion.title}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.templateVersion.template.templateCode} · v{run.templateVersion.versionNumber}</bdi></td>
+                        <td className="px-4 py-3">{isRtl ? run.executedBy.fullNameAr || run.executedBy.fullNameEn : run.executedBy.fullNameEn || run.executedBy.fullNameAr}</td>
+                        <td className="px-4 py-3"><span dir="ltr">{run.completedStepCount || 0} / {run.totalStepCount || 0}</span></td>
+                        <td className="px-4 py-3"><StatusBadge value={run.status} labels={c} /></td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              onClick={() => navigate(`/checklist-executions/${run.id}`)}
+                              className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 whitespace-nowrap"
+                            >
+                              {run.status === 'IN_PROGRESS' ? c.continue : c.open}
+                            </button>
+                            {canCancelThis && (
+                              <button
+                                onClick={() => { setCancelTarget(run); setCancelReason(''); }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap"
+                                title={c.cancelExecution}
+                              >
+                                <Ban size={12} />
+                                {c.cancel}
+                              </button>
+                            )}
+                            {canDeleteThis && (
+                              <button
+                                onClick={() => setDeleteTarget(run)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap"
+                                title={c.deleteRun}
+                              >
+                                <Trash2 size={12} />
+                                {c.delete}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
             </tbody>
           </table>
         </div>
@@ -740,6 +827,87 @@ export const ChecklistsPage: React.FC = () => {
                 className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
               >
                 {c.approve}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {/* Cancel Execution Confirmation Modal */}
+      {cancelTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" dir={isRtl ? 'rtl' : 'ltr'}>
+          <section className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2 text-amber-600">
+                <Ban size={20} />
+                <h2 className="text-lg font-bold text-slate-900">{c.cancelExecutionTitle}</h2>
+              </div>
+              <button onClick={() => setCancelTarget(null)} aria-label={c.close} className="rounded p-1 text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-sm text-slate-600 mb-4">{c.cancelExecutionConfirm}</p>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{c.cancelReasonLabel}</label>
+            <textarea
+              value={cancelReason}
+              onChange={e => setCancelReason(e.target.value)}
+              rows={3}
+              placeholder={c.cancelReasonPlaceholder}
+              className="w-full rounded-xl border border-slate-200 p-2.5 text-sm outline-none focus:ring-2 focus:ring-amber-200 resize-none"
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={cancellingRun}
+                onClick={() => setCancelTarget(null)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+              >
+                {c.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={cancellingRun}
+                onClick={confirmCancelRun}
+                className="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+              >
+                {cancellingRun ? <Loader2 size={14} className="animate-spin" /> : null}
+                {cancellingRun ? c.cancelling : c.confirmCancel}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Delete Execution Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" dir={isRtl ? 'rtl' : 'ltr'}>
+          <section className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2 text-rose-600">
+                <Trash2 size={20} />
+                <h2 className="text-lg font-bold text-slate-900">{c.deleteRunTitle}</h2>
+              </div>
+              <button onClick={() => setDeleteTarget(null)} aria-label={c.close} className="rounded p-1 text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-sm text-slate-600 mb-5">{c.deleteRunConfirm}</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingRun}
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+              >
+                {c.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={deletingRun}
+                onClick={confirmDeleteRun}
+                className="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {deletingRun ? <Loader2 size={14} className="animate-spin" /> : null}
+                {deletingRun ? c.deleting : c.confirmDelete}
               </button>
             </div>
           </section>

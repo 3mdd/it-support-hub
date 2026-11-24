@@ -1,11 +1,46 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, GripVertical,
+  ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, Copy, GripVertical,
   ImagePlus, Loader2, Plus, ShieldCheck, Sparkles, Trash2, X,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ChecklistStep } from '../components/checklists/types';
+
+/* ------------------------------------------------------------------ */
+/*  AI Formatting Prompts for Quick Import Parser                     */
+/* ------------------------------------------------------------------ */
+const EN_AI_PROMPT = `You are an expert IT documentation and technical procedures assistant for IT Support Hub.
+Convert the provided raw notes, procedure documents, or screenshots into a cleanly formatted, numbered technical checklist strictly matching our Quick Import parser specifications.
+
+FORMATTING RULES:
+1. Output language: Detect the language of the source notes/text and output the steps in that same language (Arabic if Arabic notes, English if English notes).
+2. Numbering & Separation: Number each step sequentially (1., 2., 3., ...) and separate every step with an empty blank line.
+3. Step Title (Line 1): The very first line of each numbered item MUST be a concise, imperative Step Title (e.g. "1. Restart Print Spooler Service").
+   - Do NOT use colons (":") or markdown symbols (no "**bold**", no "# headers").
+   - If a step is non-mandatory / optional, append " (optional)" (or " (اختياري)" if in Arabic) to the end of the title line.
+4. Step Instructions (Lines 2+): All subsequent lines of that item are detailed instructions.
+   - Preserve all exact paths (e.g. C:\\Windows\\System32, \\\\server\\share), commands, scripts, flags, filenames, port numbers, URLs, and expected verification results.
+5. Strict Output: Return ONLY the raw formatted checklist inside a single markdown code block (\`\`\`). Do NOT include any greeting, explanation, conversational commentary, or closing remarks.
+
+Input notes to convert:
+[PASTE YOUR NOTES / DOCUMENTATION HERE]`;
+
+const AR_AI_PROMPT = `أنت مساعد خبير في توثيق إجراءات تقنية المعلومات لمركز دعم IT Support Hub.
+قم بتحويل الملاحظات أو المستندات أو نصوص الإجراءات الفنية المرفقة إلى قائمة فحص مرقمة ومجهزة خصيصاً لمحلل الاستيراد السريع (Quick Import).
+
+قواعد التنسيق الإلزامية:
+1. لغة المخرجات: اعتمد نفس لغة الملاحظات المدخلة (إذا كانت الملاحظات بالعربية فاكتب الخطوات بالعربية، وإذا كانت بالإنجليزية فاكتبها بالإنجليزية).
+2. الترقيم والفصل: ابدأ كل خطوة برقم تسلسلي (1. أو 2. أو 3.) وافصل بين كل خطوة والتي تليها بسطر فارغ تماماً.
+3. عنوان الخطوة (السطر الأول): السطر الأول من كل عنصر يجب أن يكون عنواناً مختصراً وواضحاً بصيغة الأمر (مثال: "1. إعادة تشغيل خدمة Print Spooler").
+   - لا تستخدم النقطتين الرأسيتين (:) أو رموز ماركداون (بدون ** أو #).
+   - إذا كانت الخطوة غير إلزامية / اختيارية، أضف في نهاية سطر العنوان: " (اختياري)" (أو " (optional)" للإنجليزية).
+4. تعليمات الخطوة (الأسطر التالية): الأسطر التي تلي سطر العنوان مباشرة تمثل التعليمات التفصيلية.
+   - حافظ بدقة على المسارات الكاملة (مثل C:\\Windows\\System32 أو \\\\server\\share)، الأوامر، أسماء الملفات، أرقام المنافذ، الروابط، وفحوصات التحقق والتأكيد.
+5. المخرجات فقط: ضع النتيجة الكاملة حصراً داخل كتلة كود برمجية واحدة (\`\`\`) بدون أي مقدمة أو تعليق ترحيبي أو خاتمة.
+
+الملاحظات المطلوب تحويلها:
+[الصق الملاحظات أو المستندات هنا]`;
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                                */
@@ -43,6 +78,30 @@ export const ChecklistBuilderPage: React.FC = () => {
   const [error, setError] = useState('');
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
+  const [copiedAiPrompt, setCopiedAiPrompt] = useState(false);
+
+  const copyAiPrompt = async () => {
+    const textToCopy = isRtl ? AR_AI_PROMPT : EN_AI_PROMPT;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(textToCopy);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = textToCopy;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedAiPrompt(true);
+      setTimeout(() => setCopiedAiPrompt(false), 2500);
+    } catch (err) {
+      console.error('Failed to copy AI formatting prompt:', err);
+    }
+  };
 
   /* ---------------------------------------------------------------- */
   /*  Load existing template for edit                                   */
@@ -514,13 +573,37 @@ export const ChecklistBuilderPage: React.FC = () => {
             dir={isRtl ? 'rtl' : 'ltr'}
           >
             <header className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-bold text-slate-900">{c.importTitle}</h2>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-bold text-slate-900">{c.importTitle}</h2>
+                  <button
+                    type="button"
+                    onClick={copyAiPrompt}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition-all ${
+                      copiedAiPrompt
+                        ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
+                        : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 ring-1 ring-indigo-200'
+                    }`}
+                    title={c.aiPromptDesc}
+                  >
+                    {copiedAiPrompt ? (
+                      <>
+                        <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+                        <span>{c.aiPromptCopied || 'Copied!'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={14} className="text-indigo-600 shrink-0" />
+                        <span>{c.copyAiPrompt || 'Copy AI Prompt'}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
                 <p className="mt-1 text-xs text-slate-500">{c.importHint}</p>
               </div>
               <button
                 onClick={() => setImportOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-slate-400 hover:text-slate-600 shrink-0 mt-0.5"
                 aria-label={c.cancel}
               >
                 <X size={20} />

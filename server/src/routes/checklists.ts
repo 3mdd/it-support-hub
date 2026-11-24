@@ -40,6 +40,7 @@ const reviewSchema = z.object({ decision: z.enum(['APPROVED', 'REJECTED']), reje
   if (v.decision === 'REJECTED' && !v.rejectionReason) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['rejectionReason'], message: 'A rejection reason is required.' });
 });
 const stepUpdateSchema = z.object({ status: z.enum(['PENDING', 'COMPLETED', 'SKIPPED']).optional(), technicianNotes: z.string().max(4000).optional().nullable() });
+const cancelSchema = z.object({ reason: z.string().trim().max(4000).optional().nullable() });
 
 function validationError(res: Response, error: z.ZodError): void {
   res.status(400).json({ success: false, error: 'VALIDATION_ERROR', message: error.issues.map(i => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '), issues: error.flatten().fieldErrors });
@@ -301,4 +302,127 @@ checklistsRouter.post('/checklist-executions/:id/complete', requireAuth, require
     await logAuditEvent({ userId: req.user!.id, clientId: execution.clientId, action: 'CHECKLIST_EXECUTION_COMPLETED', entityType: 'ChecklistExecution', entityId: execution.id, details: { executionCode: execution.executionCode }, req });
     res.json({ success: true, data: updated });
   } catch (err) { console.error('Complete checklist execution failed:', err); res.status(500).json({ success: false, message: 'Failed to complete checklist execution.' }); }
+});
+
+checklistsRouter.post('/checklist-executions/:id/cancel', requireAuth, requireRole(...writers), async (req, res) => {
+  const parsed = cancelSchema.safeParse(req.body);
+  if (!parsed.success) return validationError(res, parsed.error);
+  try {
+    const execution = await prisma.checklistExecution.findUnique({
+      where: { id: String(req.params.id) },
+    });
+    if (!execution) {
+      res.status(404).json({ success: false, message: 'Checklist execution not found.' });
+      return;
+    }
+    if (execution.status !== 'IN_PROGRESS') {
+      res.status(400).json({
+        success: false,
+        error: 'INVALID_STATUS',
+        message: 'Only in-progress checklist executions can be cancelled.',
+      });
+      return;
+    }
+    const reason = parsed.data.reason || null;
+    const updated = await prisma.checklistExecution.update({
+      where: { id: execution.id },
+      data: {
+        status: 'CANCELLED',
+        stopReason: reason,
+        completedOrStoppedAt: new Date(),
+      },
+    });
+    await logAuditEvent({
+      userId: req.user!.id,
+      clientId: execution.clientId,
+      action: 'CHECKLIST_EXECUTION_CANCELLED',
+      entityType: 'ChecklistExecution',
+      entityId: execution.id,
+      details: {
+        executionCode: execution.executionCode,
+        reason: reason || undefined,
+      },
+      req,
+    });
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    console.error('Cancel checklist execution failed:', err);
+    res.status(500).json({ success: false, message: 'Failed to cancel checklist execution.' });
+  }
+});
+
+checklistsRouter.delete('/checklist-executions/:id', requireAuth, requireRole(...writers), async (req, res) => {
+  try {
+    const execution = await prisma.checklistExecution.findUnique({
+      where: { id: String(req.params.id) },
+      include: {
+        executionSteps: {
+          include: {
+            evidences: true,
+          },
+        },
+      },
+    });
+    if (!execution) {
+      res.status(404).json({ success: false, message: 'Checklist execution not found.' });
+      return;
+    }
+    if (execution.status === 'COMPLETED') {
+      res.status(400).json({
+        success: false,
+        error: 'COMPLETED_EXECUTION_IMMUTABLE',
+        message: 'Completed checklist executions cannot be deleted to preserve audit integrity.',
+      });
+      return;
+    }
+    const isOwner = execution.executedById === req.user!.id;
+    const isPrivileged = ['ADMIN', 'APPROVER'].includes(req.user!.role);
+    if (!isOwner && !isPrivileged) {
+      res.status(403).json({
+        success: false,
+        error: 'FORBIDDEN',
+        message: 'You can only delete executions that you started, unless you are an administrator or approver.',
+      });
+      return;
+    }
+
+    // Clean up physical evidence files stored on disk
+    for (const step of execution.executionSteps) {
+      for (const ev of step.evidences) {
+        try {
+          const filePath = resolveAttachmentPath(ev.relativePath);
+          if (fs.existsSync(filePath)) {
+            await fs.promises.unlink(filePath).catch(() => {});
+          }
+        } catch {
+          // ignore unlink error
+        }
+      }
+    }
+
+    // Cleanly delete in transaction
+    await prisma.$transaction(async (tx) => {
+      await tx.checklistExecution.delete({
+        where: { id: execution.id },
+      });
+    });
+
+    await logAuditEvent({
+      userId: req.user!.id,
+      clientId: execution.clientId,
+      action: 'CHECKLIST_EXECUTION_DELETED',
+      entityType: 'ChecklistExecution',
+      entityId: execution.id,
+      details: {
+        executionCode: execution.executionCode,
+        status: execution.status,
+      },
+      req,
+    });
+
+    res.json({ success: true, message: 'Checklist execution deleted successfully.' });
+  } catch (err) {
+    console.error('Delete checklist execution failed:', err);
+    res.status(500).json({ success: false, message: 'Failed to delete checklist execution.' });
+  }
 });

@@ -49,7 +49,7 @@ export const TEMPLATE_STATUSES = [
 ] as const;
 export type TemplateStatus = (typeof TEMPLATE_STATUSES)[number];
 
-export const EXECUTION_STATUSES = ['IN_PROGRESS', 'COMPLETED', 'STOPPED'] as const;
+export const EXECUTION_STATUSES = ['IN_PROGRESS', 'COMPLETED', 'STOPPED', 'CANCELLED'] as const;
 export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
 
 export const EXECUTION_STEP_STATUSES = ['PENDING', 'COMPLETED', 'SKIPPED'] as const;
