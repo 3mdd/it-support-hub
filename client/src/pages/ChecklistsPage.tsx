@@ -504,55 +504,60 @@ export const ChecklistsPage: React.FC = () => {
   };
 
   return (
-    <main className="space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className="space-y-4" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Page header */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">{c.libraryTitle}</h1>
-          <p className="mt-1 text-sm text-slate-500 max-w-2xl">{c.librarySubtitle}</p>
+      <header className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3.5 rounded-xl border border-slate-200/80 border-t-2 border-t-emerald-600 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <ClipboardCheck className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 truncate">{c.libraryTitle}</h1>
+            <p className="text-xs text-slate-500 truncate max-w-2xl">{c.librarySubtitle}</p>
+          </div>
         </div>
         {canWrite && (
           <button
             onClick={() => navigate('/checklists/new')}
-            className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition-colors cursor-pointer shrink-0"
           >
-            <Plus size={16} />
+            <Plus size={15} />
             {c.newTemplate}
           </button>
         )}
       </header>
 
       {/* Governance notice */}
-      <div className="flex gap-3 rounded-xl border border-indigo-100 bg-indigo-50 p-3.5 text-sm text-slate-700">
-        <ShieldCheck className="shrink-0 text-blue-700 mt-0.5" size={18} />
-        <span>{c.governance}</span>
+      <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 py-2 px-3 text-xs text-emerald-900">
+        <ShieldCheck className="shrink-0 text-emerald-600" size={16} />
+        <span className="truncate">{c.governance}</span>
       </div>
 
       {/* Error */}
       {error && (
-        <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-sm text-rose-700 flex items-start gap-2">
-          <AlertTriangle size={16} className="shrink-0 mt-0.5 text-rose-500" />
+        <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 flex items-start gap-2">
+          <AlertTriangle size={15} className="shrink-0 mt-0.5 text-rose-500" />
           {error}
         </div>
       )}
 
       {/* Search + filter bar */}
-      <div className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+      <div className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
         <div className="relative min-w-[220px] flex-1">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 rtl:left-auto rtl:right-3" />
           <input
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={c.search}
-            className="w-full rounded-lg border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-400 rtl:pl-3 rtl:pr-9"
+            className="w-full rounded-lg border border-slate-200 py-1.5 pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400 rtl:pl-3 rtl:pr-9"
           />
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
+        <label className="flex items-center gap-2 text-xs text-slate-600">
           <span className="whitespace-nowrap">{c.statusFilter}</span>
           <select
             value={status}
             onChange={e => setStatus(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-sky-200"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-emerald-200"
           >
             <option value="">{c.allStatuses}</option>
             {['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'].map(s => (
@@ -563,18 +568,18 @@ export const ChecklistsPage: React.FC = () => {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-2xs">
         <table className="w-full min-w-[860px] text-left text-sm" style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
           <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-3 whitespace-nowrap">{c.code}</th>
-              <th className="px-4 py-3">{c.title}</th>
-              <th className="px-4 py-3 whitespace-nowrap">{c.category}</th>
-              <th className="px-4 py-3 whitespace-nowrap">{c.version}</th>
-              <th className="px-4 py-3 whitespace-nowrap">{c.steps}</th>
-              <th className="px-4 py-3 whitespace-nowrap">{c.status}</th>
-              <th className="px-4 py-3 whitespace-nowrap">{c.updated}</th>
-              <th className="px-4 py-3 whitespace-nowrap text-right rtl:text-left">{c.actions}</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">{c.code}</th>
+              <th className="px-3 py-2.5">{c.title}</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">{c.category}</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">{c.version}</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">{c.steps}</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">{c.status}</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">{c.updated}</th>
+              <th className="px-3 py-2.5 whitespace-nowrap text-right rtl:text-left">{c.actions}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -600,29 +605,29 @@ export const ChecklistsPage: React.FC = () => {
                 const isItemDraftOrRejected = ['DRAFT', 'REJECTED', 'RETURNED_FOR_CHANGES'].includes(latest?.status ?? '');
                 return (
                   <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-2.5">
                       <bdi dir="ltr" className="font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">{item.templateCode}</bdi>
                     </td>
-                    <td className="px-4 py-3 font-medium text-slate-900 max-w-[200px]">
-                      <span className="line-clamp-2">{latest?.title ?? '—'}</span>
+                    <td className="px-3 py-2.5 font-medium text-slate-900 max-w-[220px]">
+                      <span className="line-clamp-1">{latest?.title ?? '—'}</span>
                     </td>
-                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{item.category}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">{item.category}</td>
+                    <td className="px-3 py-2.5">
                       <bdi dir="ltr" className="font-mono text-xs text-slate-600 whitespace-nowrap">
                         {latest?.versionNumber ? `v${latest.versionNumber}` : '—'}
                       </bdi>
                     </td>
-                    <td className="px-4 py-3 text-center font-semibold text-slate-700">
+                    <td className="px-3 py-2.5 text-center font-semibold text-slate-700">
                       {item.stepCount ?? latest?._count?.steps ?? 0}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-2.5">
                       <StatusBadge value={item.status} labels={c} />
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-slate-500">
+                    <td className="px-3 py-2.5 whitespace-nowrap text-xs text-slate-500">
                       {new Date(item.updatedAt).toLocaleDateString()}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap items-center justify-end gap-1.5 rtl:justify-start">
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap rtl:justify-start">
                         {/* View */}
                         <button
                           onClick={() => inspect(item.id)}

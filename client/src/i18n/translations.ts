@@ -66,6 +66,11 @@ export interface AppTranslations {
     notes: string;
     evidence: string;
     download: string;
+    refresh: string;
+    description: string;
+    title: string;
+    category: string;
+    target: string;
   };
   clients: {
     title: string;
@@ -243,10 +248,20 @@ export interface AppTranslations {
     deleteConfirm: string;
     deactivate: string;
     activate: string;
+    validationError: string;
+    pathTypes: {
+      UNC: string;
+      SMB: string;
+      NFS: string;
+      HTTP: string;
+      FTP: string;
+      LOCAL: string;
+    };
   };
   knowledge: {
     title: string;
     subtitle: string;
+    badgeLabel: string;
     tabGuides: string;
     tabProblems: string;
     newEntry: string;
@@ -258,13 +273,26 @@ export interface AppTranslations {
     author: string;
     reviewer: string;
     notReviewed: string;
+    staffFallback: string;
     symptoms: string;
+    symptomsPlaceholder: string;
     possibleCauses: string;
+    possibleCausesPlaceholder: string;
     diagnosticSteps: string;
+    diagnosticPlaceholder: string;
     resolutionSteps: string;
+    resolutionPlaceholder: string;
     affectedSystem: string;
+    affectedSystemPlaceholder: string;
     summary: string;
+    summaryPlaceholder: string;
     content: string;
+    contentPlaceholder: string;
+    titleLabel: string;
+    titlePlaceholder: string;
+    categoryLabel: string;
+    categoryPlaceholder: string;
+    statusLabel: string;
     tags: string;
     tagsPlaceholder: string;
     emptyGuides: string;
@@ -273,38 +301,59 @@ export interface AppTranslations {
     draft: string;
     archived: string;
     deleteConfirm: string;
+    validationError: string;
   };
   software: {
     title: string;
     subtitle: string;
+    badgeLabel: string;
     addSoftware: string;
     editSoftware: string;
     searchPlaceholder: string;
     allCategories: string;
     name: string;
+    namePlaceholder: string;
     vendor: string;
+    vendorPlaceholder: string;
     version: string;
+    versionPlaceholder: string;
     category: string;
+    categoryPlaceholder: string;
     downloadLocation: string;
+    downloadLocationPlaceholder: string;
     purpose: string;
+    purposePlaceholder: string;
     installNotes: string;
+    installNotesPlaceholder: string;
     copyInstallerPath: string;
     copiedInstallerPath: string;
     empty: string;
     deleteConfirm: string;
+    validationError: string;
   };
   sqlScripts: {
     title: string;
     subtitle: string;
+    badgeLabel: string;
+    queryLabel: string;
     addScript: string;
     editScript: string;
     searchPlaceholder: string;
     allCategories: string;
     allRiskLevels: string;
+    titleLabel: string;
+    titlePlaceholder: string;
+    categoryLabel: string;
+    categoryPlaceholder: string;
     riskLevel: string;
     targetSystem: string;
+    targetSystemPlaceholder: string;
+    descriptionLabel: string;
+    descriptionPlaceholder: string;
     sqlCode: string;
+    sqlCodePlaceholder: string;
     parametersPrecautions: string;
+    parametersPlaceholder: string;
     copySql: string;
     copiedSql: string;
     riskLow: string;
@@ -313,10 +362,12 @@ export interface AppTranslations {
     riskCritical: string;
     empty: string;
     deleteConfirm: string;
+    validationError: string;
   };
   settings: {
     title: string;
     subtitle: string;
+    badgeLabel: string;
     tabAuditLogs: string;
     tabUsers: string;
     audit: {
@@ -336,19 +387,37 @@ export interface AppTranslations {
       pageOf: string;
       previous: string;
       next: string;
+      detailsTitle: string;
+      entityTypeId: string;
+      timestampUtc: string;
+      payloadDetails: string;
+      globalNone: string;
+      systemActor: string;
     };
     users: {
       addUser: string;
       editUser: string;
       searchPlaceholder: string;
       username: string;
+      usernamePlaceholder: string;
       email: string;
+      emailPlaceholder: string;
       fullNameEn: string;
+      fullNameEnPlaceholder: string;
       fullNameAr: string;
+      fullNameArPlaceholder: string;
+      fullNameEnAr: string;
       role: string;
+      roleOptions: {
+        TECHNICIAN: string;
+        APPROVER: string;
+        ADMIN: string;
+        READ_ONLY: string;
+      };
       preferredLanguage: string;
       status: string;
       password: string;
+      passwordPlaceholder: string;
       newPasswordOptional: string;
       active: string;
       inactive: string;
@@ -356,6 +425,8 @@ export interface AppTranslations {
       empty: string;
       selfDeactivationWarning: string;
       metrics: string;
+      kbCount: string;
+      runsCount: string;
     };
   };
 }
@@ -368,13 +439,13 @@ export const translations: Record<Language, AppTranslations> = {
       searchPlaceholder: 'Search clients, tickets, or documentation...',
     },
     nav: {
-      dashboard: 'Dashboard',
+      dashboard: 'Overview',
       clients: 'Clients',
-      knowledgeCenter: 'Technical Knowledge Center',
+      knowledgeCenter: 'Guides & Fixes',
       softwareTools: 'Software & Tools',
-      sqlScripts: 'SQL Scripts',
-      checklists: 'Checklists',
-      settings: 'Settings',
+      sqlScripts: 'SQL Commands',
+      checklists: 'Task Checklists',
+      settings: 'Settings & Audit',
     },
     auth: {
       signIn: 'Sign In',
@@ -427,6 +498,11 @@ export const translations: Record<Language, AppTranslations> = {
       notes: 'Notes',
       evidence: 'Evidence',
       download: 'Download',
+      refresh: 'Refresh',
+      description: 'Description',
+      title: 'Title',
+      category: 'Category',
+      target: 'Target',
     },
     clients: {
       title: 'Clients',
@@ -446,10 +522,10 @@ export const translations: Record<Language, AppTranslations> = {
       inactiveSupport: 'Inactive Support',
       tabs: {
         overview: 'Overview',
-        credentials: 'Access Credentials',
-        dataCollection: 'Data Collection',
-        checklists: 'Checklists',
-        networkPaths: 'Network Paths',
+        credentials: 'Passwords & Logins',
+        dataCollection: 'Client Specs & Notes',
+        checklists: 'Task Checklists',
+        networkPaths: 'Network Shares',
       },
       overview: {
         basicInfoTitle: 'Basic Client Information',
@@ -478,7 +554,7 @@ export const translations: Record<Language, AppTranslations> = {
       revealError: 'Unable to reveal password.', close: 'Close', required: 'Required',
     },
     checklists: {
-      libraryTitle: 'Checklist Templates', librarySubtitle: 'Standard procedures for consistent and auditable client support.', newTemplate: 'New Checklist Template', search: 'Search by template code, title, or category...', statusFilter: 'Status', allStatuses: 'All statuses', all: 'All', code: 'Template Code', title: 'Title', category: 'Category', version: 'Latest Version', status: 'Status', steps: 'Steps', updated: 'Last Updated', actions: 'Actions', view: 'View / Inspect', edit: 'Edit', submit: 'Submit for Approval', review: 'Review', loading: 'Loading checklists...', loadError: 'Unable to load checklists.', saveError: 'Unable to save checklist.', noTemplates: 'No checklist templates match these filters.', governance: 'Templates must be approved before technicians can use them.', draft: 'Draft', pendingApproval: 'Pending Approval', approved: 'Approved', rejected: 'Rejected', returned: 'Returned for Changes', empty: 'No steps have been added.', close: 'Close', createdBy: 'Created by', reviewedBy: 'Reviewed by', description: 'Description', approvalTitle: 'Review Checklist', approve: 'Approve', reject: 'Reject', rejectionReason: 'Reason for rejection', rejectionRequired: 'Enter a reason before rejecting this checklist.', reviewSuccess: 'Review decision saved.', submitSuccess: 'Checklist submitted for approval.',
+      libraryTitle: 'Task Checklists', librarySubtitle: 'Standard procedures for consistent and auditable client support.', newTemplate: 'New Checklist Template', search: 'Search by template code, title, or category...', statusFilter: 'Status', allStatuses: 'All statuses', all: 'All', code: 'Template Code', title: 'Title', category: 'Category', version: 'Latest Version', status: 'Status', steps: 'Steps', updated: 'Last Updated', actions: 'Actions', view: 'View / Inspect', edit: 'Edit', submit: 'Submit for Approval', review: 'Review', loading: 'Loading checklists...', loadError: 'Unable to load checklists.', saveError: 'Unable to save checklist.', noTemplates: 'No checklist templates match these filters.', governance: 'Templates must be approved before technicians can use them.', draft: 'Draft', pendingApproval: 'Pending Approval', approved: 'Approved', rejected: 'Rejected', returned: 'Returned for Changes', empty: 'No steps have been added.', close: 'Close', createdBy: 'Created by', reviewedBy: 'Reviewed by', description: 'Description', approvalTitle: 'Review Checklist', approve: 'Approve', reject: 'Reject', rejectionReason: 'Reason for rejection', rejectionRequired: 'Enter a reason before rejecting this checklist.', reviewSuccess: 'Review decision saved.', submitSuccess: 'Checklist submitted for approval.',
       builderTitle: 'Checklist Template Builder', newBuilderTitle: 'Create Checklist Template', templateTitle: 'Template Title', templateCode: 'Template Code (optional)', categoryRequired: 'Category', descriptionOptional: 'Description (optional)', addStep: 'Add Step', step: 'Step', stepTitle: 'Step title', instructions: 'Instructions', required: 'Required', optional: 'Optional', moveUp: 'Move up', moveDown: 'Move down', deleteStep: 'Delete step', image: 'Instruction image', uploadImage: 'Upload image', imageHint: 'PNG, JPG, or WebP, up to 10 MB. Save the template before uploading images.', saveDraft: 'Save as Draft', submitSave: 'Save & Submit for Approval', cancel: 'Cancel', saving: 'Saving...', stepRequired: 'Add at least one step with a title and instructions.', titleRequired: 'Enter a template title and category.',
       importButton: 'Paste Steps / Quick Import', importTitle: 'Quick Import Steps', importHint: 'Paste numbered, bulleted, or blank-line-separated steps. The first line becomes the title; following lines become instructions.', importPlaceholder: '1. Check device and asset tag\nVerify the model and physical condition.\n\n2. Install updates\nApply current security updates.', parseImport: 'Import Steps', importEmpty: 'Paste at least one step to import.', optionalMarker: '(optional) / (اختياري)',
       copyAiPrompt: 'Copy AI Prompt', aiPromptCopied: 'Copied!', aiPromptDesc: 'Copy a ready-made formatting prompt to paste into ChatGPT, Claude, or any AI alongside your raw notes.',
@@ -581,7 +657,7 @@ export const translations: Record<Language, AppTranslations> = {
       edit: 'Edit Record',
     },
     dashboard: {
-      title: 'Operations Dashboard',
+      title: 'Overview',
       subtitle: 'Technical operations overview, live infrastructure KPIs, and latest activity trail',
       kpi: {
         activeClients: 'Active Clients',
@@ -622,10 +698,20 @@ export const translations: Record<Language, AppTranslations> = {
       deleteConfirm: 'Are you sure you want to deactivate this network path?',
       deactivate: 'Deactivate',
       activate: 'Activate',
+      validationError: 'Please provide both title and network path.',
+      pathTypes: {
+        UNC: 'UNC Share (\\\\host\\share)',
+        SMB: 'SMB Share',
+        NFS: 'NFS Mount',
+        HTTP: 'Web / WebDAV',
+        FTP: 'FTP / SFTP',
+        LOCAL: 'Local Drive Path',
+      },
     },
     knowledge: {
-      title: 'Technical Knowledge Center',
+      title: 'Guides & Fixes',
       subtitle: 'Operational runbooks, standard operating procedures, and diagnostic solutions',
+      badgeLabel: 'KB Repository',
       tabGuides: 'Guides & Articles',
       tabProblems: 'Problems & Solutions',
       newEntry: 'New Knowledge Entry',
@@ -637,13 +723,26 @@ export const translations: Record<Language, AppTranslations> = {
       author: 'Author',
       reviewer: 'Reviewer',
       notReviewed: 'Pending Review',
+      staffFallback: 'Staff',
       symptoms: 'Observed Symptoms',
+      symptomsPlaceholder: 'Observed error messages, user reports, event IDs...',
       possibleCauses: 'Potential Root Causes',
+      possibleCausesPlaceholder: 'Potential configuration issues, network bottlenecks, corrupted files...',
       diagnosticSteps: 'Diagnostic & Triage Steps',
+      diagnosticPlaceholder: 'Commands, log files, or verification checks to run first...',
       resolutionSteps: 'Step-by-Step Resolution',
+      resolutionPlaceholder: 'Exact remediation commands and post-fix verification steps...',
       affectedSystem: 'Target System / Technology',
+      affectedSystemPlaceholder: 'e.g. Windows Server 2022, Microsoft SQL 2019, Exchange Online',
       summary: 'Executive Summary',
+      summaryPlaceholder: 'Brief summary of this knowledge document...',
       content: 'Article Content (Markdown)',
+      contentPlaceholder: 'Step-by-step procedures, technical specifications, and configuration details...',
+      titleLabel: 'Title',
+      titlePlaceholder: 'e.g. How to configure DNS forwarders or Outlook synchronization failure',
+      categoryLabel: 'Category',
+      categoryPlaceholder: 'e.g. Active Directory, Networking, SQL Server',
+      statusLabel: 'Status',
       tags: 'Tags (comma-separated)',
       tagsPlaceholder: 'e.g. active-directory, dns, sql-server',
       emptyGuides: 'No guides or articles found.',
@@ -652,50 +751,73 @@ export const translations: Record<Language, AppTranslations> = {
       draft: 'Draft',
       archived: 'Archived',
       deleteConfirm: 'Are you sure you want to delete this knowledge entry?',
+      validationError: 'Please provide both title and category.',
     },
     software: {
-      title: 'Software & Tools Directory',
+      title: 'Software & Tools',
       subtitle: 'Verified installation media, diagnostic utilities, and approved packages',
+      badgeLabel: 'Toolbox',
       addSoftware: 'Add Software Item',
       editSoftware: 'Edit Software Item',
       searchPlaceholder: 'Search by software name, vendor, category, or purpose...',
       allCategories: 'All Categories',
       name: 'Software Name',
+      namePlaceholder: 'e.g. Wireshark, Process Explorer, Putty',
       vendor: 'Vendor / Developer',
+      vendorPlaceholder: 'e.g. Microsoft Sysinternals, Wireshark Foundation',
       version: 'Version / Build',
+      versionPlaceholder: 'e.g. 4.2.1 or Latest',
       category: 'Category',
+      categoryPlaceholder: 'e.g. Diagnostics, Remote Support, Network',
       downloadLocation: 'Installer / Share Path',
+      downloadLocationPlaceholder: 'e.g. \\\\NAS-SUPPORT-01\\Tools\\SysinternalsSuite.zip',
       purpose: 'Technical Purpose',
+      purposePlaceholder: 'Describe when and why technicians should use this tool...',
       installNotes: 'Installation & Deployment Notes',
+      installNotesPlaceholder: 'Silent flags, license key locations, or prerequisites...',
       copyInstallerPath: 'Copy Installer Path',
       copiedInstallerPath: 'Installer path copied!',
       empty: 'No software tools registered yet.',
       deleteConfirm: 'Are you sure you want to delete this software item?',
+      validationError: 'Please provide both software name and category.',
     },
     sqlScripts: {
-      title: 'SQL Scripts Library',
+      title: 'SQL Commands',
       subtitle: 'Standardized query templates, health checks, maintenance jobs, and diagnostics',
-      addScript: 'Add SQL Script',
-      editScript: 'Edit SQL Script',
+      badgeLabel: 'Query Library',
+      queryLabel: 'SQL Query',
+      addScript: 'Add SQL Command',
+      editScript: 'Edit SQL Command',
       searchPlaceholder: 'Search queries by title, description, or target system...',
       allCategories: 'All Categories',
       allRiskLevels: 'All Risk Levels',
+      titleLabel: 'Title',
+      titlePlaceholder: 'e.g. Check Blocking Sessions, Reset Orphaned Users',
+      categoryLabel: 'Category',
+      categoryPlaceholder: 'e.g. Maintenance, Health Check',
       riskLevel: 'Risk Level',
       targetSystem: 'Target Database / System',
+      targetSystemPlaceholder: 'e.g. MSSQL 2019+, MySQL 8.0',
+      descriptionLabel: 'Description',
+      descriptionPlaceholder: 'Summary of query action and operational context...',
       sqlCode: 'SQL Query / Code Block',
+      sqlCodePlaceholder: 'SELECT * FROM sys.dm_exec_requests...',
       parametersPrecautions: 'Parameters, Prerequisites & Safety Precautions',
+      parametersPlaceholder: 'Prerequisites, transaction rollback advice, parameter substitutions...',
       copySql: 'Copy SQL Query',
       copiedSql: 'SQL Query copied to clipboard!',
       riskLow: 'Low Risk (Read-Only / SELECT)',
       riskMedium: 'Medium Risk (Filtered UPDATE / INSERT)',
       riskHigh: 'High Risk (Schema DDL / Large UPDATE)',
       riskCritical: 'Critical Risk (DROP / TRUNCATE / Maintenance)',
-      empty: 'No SQL scripts registered yet.',
-      deleteConfirm: 'Are you sure you want to delete this SQL script?',
+      empty: 'No SQL commands registered yet.',
+      deleteConfirm: 'Are you sure you want to delete this SQL command?',
+      validationError: 'Please provide title, category, and SQL query code.',
     },
     settings: {
-      title: 'System Settings & Audit Governance',
+      title: 'Settings & Audit',
       subtitle: 'Compliance audit trail, security events, and user account management',
+      badgeLabel: 'System Admin',
       tabAuditLogs: 'Audit Trail & Compliance',
       tabUsers: 'Staff User Management',
       audit: {
@@ -715,19 +837,37 @@ export const translations: Record<Language, AppTranslations> = {
         pageOf: 'Page {page} of {totalPages} ({total} events)',
         previous: 'Previous',
         next: 'Next',
+        detailsTitle: 'Audit Trail Event Details',
+        entityTypeId: 'Entity Type / ID',
+        timestampUtc: 'Timestamp (UTC / Local)',
+        payloadDetails: 'Payload & Event Details',
+        globalNone: 'Global / None',
+        systemActor: 'System',
       },
       users: {
         addUser: 'Add Staff User',
         editUser: 'Edit User Account',
         searchPlaceholder: 'Search users by name, username, or email...',
         username: 'Username',
+        usernamePlaceholder: 'e.g. jdoe or ahmed.k',
         email: 'Official Email',
+        emailPlaceholder: 'user@internal.domain',
         fullNameEn: 'Full Name (English)',
+        fullNameEnPlaceholder: 'e.g. John Doe',
         fullNameAr: 'Full Name (Arabic)',
+        fullNameArPlaceholder: 'e.g. جون دو أو أحمد خالد',
+        fullNameEnAr: 'Full Name (EN / AR)',
         role: 'System Role',
+        roleOptions: {
+          TECHNICIAN: 'TECHNICIAN (Technician)',
+          APPROVER: 'APPROVER (Authorized Approver)',
+          ADMIN: 'ADMIN (Full System Administrator)',
+          READ_ONLY: 'READ_ONLY (Auditor / Viewer)',
+        },
         preferredLanguage: 'Language Preference',
         status: 'Account Status',
         password: 'Password',
+        passwordPlaceholder: 'Min 8 characters (Argon2id)',
         newPasswordOptional: 'New Password (leave blank to keep current)',
         active: 'Active Account',
         inactive: 'Suspended / Inactive',
@@ -735,6 +875,8 @@ export const translations: Record<Language, AppTranslations> = {
         empty: 'No user accounts found matching criteria.',
         selfDeactivationWarning: 'You cannot deactivate or demote your own administrator account.',
         metrics: 'Activity & Contributions',
+        kbCount: 'KB',
+        runsCount: 'Runs',
       },
     },
   },
@@ -745,13 +887,13 @@ export const translations: Record<Language, AppTranslations> = {
       searchPlaceholder: 'ابحث عن العملاء أو التذاكر أو التوثيق...',
     },
     nav: {
-      dashboard: 'لوحة التحكم',
-      clients: 'العملاء',
-      knowledgeCenter: 'مركز المعرفة التقنية',
-      softwareTools: 'البرامج والأدوات',
-      sqlScripts: 'نصوص SQL',
-      checklists: 'قوائم التحقق',
-      settings: 'الإعدادات',
+      dashboard: 'الرئيسية',
+      clients: 'ملفات العملاء',
+      knowledgeCenter: 'الشروحات وحلول المشاكل',
+      softwareTools: 'البرامج والتطبيقات',
+      sqlScripts: 'أوامر SQL',
+      checklists: 'خطوات العمل والمهام',
+      settings: 'الإعدادات وسجل العمليات',
     },
     auth: {
       signIn: 'تسجيل الدخول',
@@ -804,9 +946,14 @@ export const translations: Record<Language, AppTranslations> = {
       notes: 'الملاحظات',
       evidence: 'الإثباتات',
       download: 'تنزيل',
+      refresh: 'تحديث',
+      description: 'الوصف',
+      title: 'العنوان',
+      category: 'الفئة',
+      target: 'الهدف',
     },
     clients: {
-      title: 'العملاء',
+      title: 'ملفات العملاء',
       subtitle: 'السجلات الفنية للعملاء، ملفات البنية التحتية، والتاريخ التقني',
       addClient: 'إضافة عميل جديد',
       editClient: 'تعديل بيانات العميل',
@@ -823,10 +970,10 @@ export const translations: Record<Language, AppTranslations> = {
       inactiveSupport: 'دعم متوقف',
       tabs: {
         overview: 'نظرة عامة',
-        credentials: 'بيانات الاعتماد',
-        dataCollection: 'جمع البيانات',
-        checklists: 'قوائم التحقق',
-        networkPaths: 'المسارات الشبكية',
+        credentials: 'كلمات المرور والحسابات',
+        dataCollection: 'بيانات وتفاصيل العميل',
+        checklists: 'خطوات العمل والمهام',
+        networkPaths: 'مجلدات الشبكة',
       },
       overview: {
         basicInfoTitle: 'المعلومات الأساسية للعميل',
@@ -855,7 +1002,7 @@ export const translations: Record<Language, AppTranslations> = {
       revealError: 'تعذر إظهار كلمة المرور.', close: 'إغلاق', required: 'مطلوب',
     },
     checklists: {
-      libraryTitle: 'قوالب قوائم التحقق', librarySubtitle: 'إجراءات موحدة لدعم العملاء بشكل متسق وقابل للتدقيق.', newTemplate: 'قالب قائمة تحقق جديد', search: 'ابحث برمز القالب أو العنوان أو الفئة...', statusFilter: 'الحالة', allStatuses: 'جميع الحالات', all: 'الكل', code: 'رمز القالب', title: 'العنوان', category: 'الفئة', version: 'أحدث إصدار', status: 'الحالة', steps: 'الخطوات', updated: 'آخر تحديث', actions: 'الإجراءات', view: 'عرض / معاينة', edit: 'تعديل', submit: 'إرسال للموافقة', review: 'مراجعة', loading: 'جارٍ تحميل قوائم التحقق...', loadError: 'تعذر تحميل قوائم التحقق.', saveError: 'تعذر حفظ قائمة التحقق.', noTemplates: 'لا توجد قوالب تطابق عوامل التصفية.', governance: 'يجب اعتماد القوالب قبل أن يستخدمها الفنيون.', draft: 'مسودة', pendingApproval: 'بانتظار الموافقة', approved: 'معتمد', rejected: 'مرفوض', returned: 'معاد للتعديل', empty: 'لم تتم إضافة خطوات بعد.', close: 'إغلاق', createdBy: 'أنشئ بواسطة', reviewedBy: 'راجعه', description: 'الوصف', approvalTitle: 'مراجعة القائمة', approve: 'موافقة', reject: 'رفض', rejectionReason: 'سبب الرفض', rejectionRequired: 'أدخل سبباً قبل رفض القائمة.', reviewSuccess: 'تم حفظ قرار المراجعة.', submitSuccess: 'تم إرسال القائمة للموافقة.',
+      libraryTitle: 'خطوات العمل والمهام', librarySubtitle: 'إجراءات موحدة لدعم العملاء بشكل متسق وقابل للتدقيق.', newTemplate: 'قالب قائمة تحقق جديد', search: 'ابحث برمز القالب أو العنوان أو الفئة...', statusFilter: 'الحالة', allStatuses: 'جميع الحالات', all: 'الكل', code: 'رمز القالب', title: 'العنوان', category: 'الفئة', version: 'أحدث إصدار', status: 'الحالة', steps: 'الخطوات', updated: 'آخر تحديث', actions: 'الإجراءات', view: 'عرض / معاينة', edit: 'تعديل', submit: 'إرسال للموافقة', review: 'مراجعة', loading: 'جارٍ تحميل قوائم التحقق...', loadError: 'تعذر تحميل قوائم التحقق.', saveError: 'تعذر حفظ قائمة التحقق.', noTemplates: 'لا توجد قوالب تطابق عوامل التصفية.', governance: 'يجب اعتماد القوالب قبل أن يستخدمها الفنيون.', draft: 'مسودة', pendingApproval: 'بانتظار الموافقة', approved: 'معتمد', rejected: 'مرفوض', returned: 'معاد للتعديل', empty: 'لم تتم إضافة خطوات بعد.', close: 'إغلاق', createdBy: 'أنشئ بواسطة', reviewedBy: 'راجعه', description: 'الوصف', approvalTitle: 'مراجعة القائمة', approve: 'موافقة', reject: 'رفض', rejectionReason: 'سبب الرفض', rejectionRequired: 'أدخل سبباً قبل رفض القائمة.', reviewSuccess: 'تم حفظ قرار المراجعة.', submitSuccess: 'تم إرسال القائمة للموافقة.',
       builderTitle: 'منشئ قالب قائمة التحقق', newBuilderTitle: 'إنشاء قالب قائمة تحقق', templateTitle: 'عنوان القالب', templateCode: 'رمز القالب (اختياري)', categoryRequired: 'الفئة', descriptionOptional: 'الوصف (اختياري)', addStep: 'إضافة خطوة', step: 'خطوة', stepTitle: 'عنوان الخطوة', instructions: 'التعليمات', required: 'مطلوبة', optional: 'اختيارية', moveUp: 'تحريك لأعلى', moveDown: 'تحريك لأسفل', deleteStep: 'حذف الخطوة', image: 'صورة تعليمية', uploadImage: 'رفع صورة', imageHint: 'PNG أو JPG أو WebP، بحد أقصى 10 ميغابايت. احفظ القالب قبل رفع الصور.', saveDraft: 'حفظ كمسودة', submitSave: 'حفظ وإرسال للموافقة', cancel: 'إلغاء', saving: 'جارٍ الحفظ...', stepRequired: 'أضف خطوة واحدة على الأقل مع عنوان وتعليمات.', titleRequired: 'أدخل عنوان القالب والفئة.',
       importButton: 'لصق الخطوات / استيراد سريع', importTitle: 'استيراد الخطوات بسرعة', importHint: 'الصق خطوات مرقمة أو بنقاط أو مفصولة بأسطر فارغة. السطر الأول هو العنوان وما يليه هو التعليمات.', importPlaceholder: '١. افحص الجهاز ورقم الأصل\nتحقق من الطراز والحالة المادية.\n\n٢. ثبت التحديثات\nطبق آخر تحديثات الأمان.', parseImport: 'استيراد الخطوات', importEmpty: 'الصق خطوة واحدة على الأقل للاستيراد.', optionalMarker: '(optional) / (اختياري)',
       copyAiPrompt: 'نسخ برومبت التنسيق الذكي', aiPromptCopied: 'تم النسخ!', aiPromptDesc: 'انسخ برومبت جاهز للاستخدام مع أي نموذج ذكاء اصطناعي لتحويل ملاحظاتك ومستنداتك مباشرة.',
@@ -953,13 +1100,13 @@ export const translations: Record<Language, AppTranslations> = {
     },
     breadcrumbs: {
       home: 'SupportHub',
-      clients: 'العملاء',
-      dataCollection: 'جمع البيانات',
+      clients: 'ملفات العملاء',
+      dataCollection: 'بيانات وتفاصيل العميل',
       new: 'سجل جديد',
       edit: 'تعديل السجل',
     },
     dashboard: {
-      title: 'لوحة التحكم والعمليات',
+      title: 'الرئيسية',
       subtitle: 'نظرة شاملة على العمليات الفنية، ومؤشرات البنية التحتية، وسجل الأنشطة الحية',
       kpi: {
         activeClients: 'العملاء النشطون',
@@ -1000,10 +1147,20 @@ export const translations: Record<Language, AppTranslations> = {
       deleteConfirm: 'هل أنت متأكد من رغبتك في تعطيل هذا المسار الشبكي؟',
       deactivate: 'تعطيل',
       activate: 'تفعيل',
+      validationError: 'يرجى إدخال عنوان المسار والمسار نفسه.',
+      pathTypes: {
+        UNC: 'مشاركة UNC (\\\\host\\share)',
+        SMB: 'مشاركة SMB',
+        NFS: 'ربط NFS',
+        HTTP: 'ويب / WebDAV',
+        FTP: 'FTP / SFTP',
+        LOCAL: 'مسار قرص محلي',
+      },
     },
     knowledge: {
-      title: 'مركز المعرفة التقنية',
+      title: 'الشروحات وحلول المشاكل',
       subtitle: 'أدلة التشغيل القياسية، وإجراءات العمل الموحدة، والحلول التشخيصية المعتمدة',
+      badgeLabel: 'مستودع المعرفة',
       tabGuides: 'الأدلة والمقالات',
       tabProblems: 'المشاكل والحلول',
       newEntry: 'إضافة مدخلة معرفية جديدة',
@@ -1015,13 +1172,26 @@ export const translations: Record<Language, AppTranslations> = {
       author: 'الكاتب',
       reviewer: 'المراجع',
       notReviewed: 'بانتظار المراجعة',
+      staffFallback: 'فريق الدعم',
       symptoms: 'الأعراض الملاحظة',
+      symptomsPlaceholder: 'رسائل الخطأ الملاحظة، بلاغات المستخدمين، معرفات الأحداث...',
       possibleCauses: 'الأسباب الجذرية المحتملة',
+      possibleCausesPlaceholder: 'مشاكل الإعدادات المحتملة، اختناقات الشبكة، الملفات التالفة...',
       diagnosticSteps: 'خطوات التشخيص والفحص',
+      diagnosticPlaceholder: 'الأوامر، ملفات السجل، أو فحوصات التحقق الأولية...',
       resolutionSteps: 'خطوات المعالجة خطوة بخطوة',
+      resolutionPlaceholder: 'خطوات المعالجة الدقيقة وأوامر التحقق بعد الإصلاح...',
       affectedSystem: 'النظام / التقنية المتأثرة',
+      affectedSystemPlaceholder: 'مثال: Windows Server 2022, Microsoft SQL 2019, Exchange Online',
       summary: 'الملخص التنفيذي',
+      summaryPlaceholder: 'ملخص موجز لهذا المستند المعرفي...',
       content: 'محتوى المقالة (Markdown)',
+      contentPlaceholder: 'الإجراءات خطوة بخطوة، المواصفات الفنية، وتفاصيل الإعداد...',
+      titleLabel: 'العنوان',
+      titlePlaceholder: 'مثال: كيفية إعداد موجهات DNS أو معالجة فشل مزامنة Outlook',
+      categoryLabel: 'الفئة',
+      categoryPlaceholder: 'مثال: Active Directory، الشبكات، SQL Server',
+      statusLabel: 'الحالة',
       tags: 'الوسوم (مفصولة بفواصل)',
       tagsPlaceholder: 'مثال: active-directory, dns, sql-server',
       emptyGuides: 'لم يتم العثور على أي أدلة أو مقالات.',
@@ -1030,50 +1200,73 @@ export const translations: Record<Language, AppTranslations> = {
       draft: 'مسودة',
       archived: 'مؤرشف',
       deleteConfirm: 'هل أنت متأكد من رغبتك في حذف هذه المدخلة المعرفية؟',
+      validationError: 'يرجى إدخال العنوان والفئة.',
     },
     software: {
-      title: 'دليل البرامج والأدوات',
+      title: 'البرامج والتطبيقات',
       subtitle: 'وسائط التثبيت المعتمدة، وأدوات الفحص والتشخيص، والحزم البرمجية المصرح بها',
+      badgeLabel: 'صندوق الأدوات',
       addSoftware: 'إضافة برنامج / أداة',
       editSoftware: 'تعديل بيانات البرنامج',
       searchPlaceholder: 'ابحث باسم البرنامج، أو المطور، أو الفئة، أو الغرض...',
       allCategories: 'جميع الفئات',
       name: 'اسم البرنامج',
+      namePlaceholder: 'مثال: Wireshark, Process Explorer, Putty',
       vendor: 'الشركة المطورة / المصدر',
+      vendorPlaceholder: 'مثال: Microsoft Sysinternals, Wireshark Foundation',
       version: 'الإصدار / البناء',
+      versionPlaceholder: 'مثال: 4.2.1 أو Latest',
       category: 'الفئة',
+      categoryPlaceholder: 'مثال: التشخيص، الدعم عن بُعد، الشبكات',
       downloadLocation: 'مسار التثبيت / المشاركة',
+      downloadLocationPlaceholder: 'مثال: \\\\NAS-SUPPORT-01\\Tools\\SysinternalsSuite.zip',
       purpose: 'الغرض الفني',
+      purposePlaceholder: 'اشرح متى ولماذا يستخدم الفنيون هذه الأداة...',
       installNotes: 'ملاحظات التثبيت والنشر',
+      installNotesPlaceholder: 'خيارات التثبيت الصامت، مواقع مفاتيح الترخيص، أو المتطلبات المسبقة...',
       copyInstallerPath: 'نسخ مسار المثبت',
       copiedInstallerPath: 'تم نسخ مسار المثبت!',
       empty: 'لم يتم تسجيل برامج أو أدوات حتى الآن.',
       deleteConfirm: 'هل أنت متأكد من رغبتك في حذف هذا البرنامج؟',
+      validationError: 'يرجى إدخال اسم البرنامج والفئة.',
     },
     sqlScripts: {
-      title: 'مكتبة نصوص SQL',
+      title: 'أوامر SQL',
       subtitle: 'قوالب الاستعلامات الموحدة، وفحوصات السلامة، ومهام الصيانة الدورية والتشخيص',
-      addScript: 'إضافة نص SQL',
-      editScript: 'تعديل نص SQL',
+      badgeLabel: 'مكتبة الاستعلامات',
+      queryLabel: 'استعلام SQL',
+      addScript: 'إضافة أمر SQL',
+      editScript: 'تعديل أمر SQL',
       searchPlaceholder: 'ابحث في الاستعلامات بالعنوان، أو الوصف، أو النظام المستهدف...',
       allCategories: 'جميع الفئات',
       allRiskLevels: 'جميع مستويات الخطورة',
+      titleLabel: 'العنوان',
+      titlePlaceholder: 'مثال: فحص الجلسات المحظورة، إعادة تعيين المستخدمين اليتامى',
+      categoryLabel: 'الفئة',
+      categoryPlaceholder: 'مثال: الصيانة، فحص السلامة',
       riskLevel: 'مستوى الخطورة',
       targetSystem: 'قاعدة البيانات / النظام المستهدف',
+      targetSystemPlaceholder: 'مثال: MSSQL 2019+, MySQL 8.0',
+      descriptionLabel: 'الوصف',
+      descriptionPlaceholder: 'ملخص عمل الاستعلام والسياق التشغيلي...',
       sqlCode: 'استعلام SQL / كود الاستعلام',
+      sqlCodePlaceholder: 'SELECT * FROM sys.dm_exec_requests...',
       parametersPrecautions: 'المعلمات، والمتطلبات المسبقة واحتياطات الأمان',
+      parametersPlaceholder: 'المتطلبات المسبقة، نصائح التراجع عن المعاملة، استبدال المعلمات...',
       copySql: 'نسخ استعلام SQL',
       copiedSql: 'تم نسخ كود SQL إلى الحافظة!',
       riskLow: 'خطورة منخفضة (قراءة فقط / SELECT)',
       riskMedium: 'خطورة متوسطة (تعديل مصفى UPDATE / INSERT)',
       riskHigh: 'خطورة عالية (تعديل الهيكل DDL / تحديث واسع)',
       riskCritical: 'خطورة حرجة (حذف شامل DROP / TRUNCATE / صيانة)',
-      empty: 'لم يتم تسجيل نصوص SQL حتى الآن.',
-      deleteConfirm: 'هل أنت متأكد من رغبتك في حذف هذا النص البرمجي؟',
+      empty: 'لم يتم تسجيل أوامر SQL حتى الآن.',
+      deleteConfirm: 'هل أنت متأكد من رغبتك في حذف أمر SQL هذا؟',
+      validationError: 'يرجى إدخال العنوان والفئة وكود الاستعلام.',
     },
     settings: {
-      title: 'إعدادات النظام وحوكمة التدقيق',
+      title: 'الإعدادات وسجل العمليات',
       subtitle: 'سجل التدقيق والامتثال، والأحداث الأمنية، وإدارة حسابات المستخدمين',
+      badgeLabel: 'إدارة النظام',
       tabAuditLogs: 'سجل التدقيق والامتثال',
       tabUsers: 'إدارة حسابات الفريق',
       audit: {
@@ -1093,19 +1286,37 @@ export const translations: Record<Language, AppTranslations> = {
         pageOf: 'صفحة {page} من {totalPages} (إجمالي {total} حدث)',
         previous: 'السابق',
         next: 'التالي',
+        detailsTitle: 'تفاصيل حدث سجل التدقيق',
+        entityTypeId: 'نوع الكيان / المعرف',
+        timestampUtc: 'التوقيت (UTC / المحلي)',
+        payloadDetails: 'بيانات الحمولة وتفاصيل الحدث',
+        globalNone: 'عام / لا يوجد',
+        systemActor: 'النظام',
       },
       users: {
         addUser: 'إضافة مستخدم جديد',
         editUser: 'تعديل بيانات الحساب',
         searchPlaceholder: 'ابحث عن المستخدمين بالاسم، أو اسم المستخدم، أو البريد...',
         username: 'اسم المستخدم',
+        usernamePlaceholder: 'مثال: jdoe أو ahmed.k',
         email: 'البريد الإلكتروني الرسمي',
+        emailPlaceholder: 'user@internal.domain',
         fullNameEn: 'الاسم الكامل (بالإنجليزية)',
+        fullNameEnPlaceholder: 'مثال: John Doe',
         fullNameAr: 'الاسم الكامل (بالعربية)',
+        fullNameArPlaceholder: 'مثال: جون دو أو أحمد خالد',
+        fullNameEnAr: 'الاسم الكامل (EN / AR)',
         role: 'الدور في النظام',
+        roleOptions: {
+          TECHNICIAN: 'فني دعم (TECHNICIAN)',
+          APPROVER: 'معتمد إجراءات (APPROVER)',
+          ADMIN: 'مدير نظام كامل (ADMIN)',
+          READ_ONLY: 'مراقب / قراءة فقط (READ_ONLY)',
+        },
         preferredLanguage: 'اللغة المفضلة',
         status: 'حالة الحساب',
         password: 'كلمة المرور',
+        passwordPlaceholder: '8 أحرف على الأقل (Argon2id)',
         newPasswordOptional: 'كلمة المرور الجديدة (اتركها فارغة للاحتفاظ بالحالية)',
         active: 'حساب نشط',
         inactive: 'معلق / غير نشط',
@@ -1113,6 +1324,8 @@ export const translations: Record<Language, AppTranslations> = {
         empty: 'لم يتم العثور على حسابات مستخدمين مطابقة.',
         selfDeactivationWarning: 'لا يمكنك تعطيل حسابك الإداري الخاص أو تغيير دوره.',
         metrics: 'النشاط والمساهمات',
+        kbCount: 'مقالات',
+        runsCount: 'تشغيلات',
       },
     },
   },

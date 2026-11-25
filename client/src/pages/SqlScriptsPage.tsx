@@ -186,7 +186,7 @@ export const SqlScriptsPage: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim() || !formData.category.trim() || !formData.sqlCode.trim()) {
-      setFormError(isRtl ? 'يرجى إدخال العنوان والفئة وكود الاستعلام' : 'Please provide title, category, and SQL query code.');
+      setFormError(t.sqlScripts.validationError);
       return;
     }
 
@@ -256,27 +256,32 @@ export const SqlScriptsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              {t.sqlScripts.title}
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold border border-teal-200/60">
-              Query Library
-            </span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-3.5 rounded-xl border border-slate-200/80 border-t-2 border-t-rose-600 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Database className="w-4 h-4" />
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            {t.sqlScripts.subtitle}
-          </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">
+                {t.sqlScripts.title}
+              </h1>
+              <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[11px] font-semibold border border-rose-200/60 shrink-0">
+                {t.sqlScripts.badgeLabel}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 truncate">
+              {t.sqlScripts.subtitle}
+            </p>
+          </div>
         </div>
 
         {canEdit && (
           <button
             onClick={handleOpenAdd}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer self-start sm:self-auto shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>{t.sqlScripts.addScript}</span>
@@ -285,7 +290,7 @@ export const SqlScriptsPage: React.FC = () => {
       </div>
 
       {/* Filter / Search Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center gap-3">
+      <div className="bg-white rounded-xl border border-slate-200/80 p-3 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
         <div className="relative flex-1">
           <Search className={`w-4 h-4 absolute top-3 text-slate-400 ${isRtl ? 'right-3.5' : 'left-3.5'}`} />
           <input
@@ -363,14 +368,14 @@ export const SqlScriptsPage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {snippets.map((item) => {
             const risk = getRiskBadge(item.riskLevel);
             const isCopied = copiedId === item.id;
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs hover:shadow-sm transition-all space-y-3"
+                className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-sm transition-all space-y-2.5"
               >
                 {/* Header row */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -428,8 +433,8 @@ export const SqlScriptsPage: React.FC = () => {
                 <div className="relative group rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
                   <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[10px] text-slate-400 font-mono">
                     <div className="flex items-center gap-1.5">
-                      <Terminal className="w-3 h-3 text-teal-400" />
-                      <span>SQL Query</span>
+                      <Terminal className="w-3 h-3 text-rose-400" />
+                      <span>{t.sqlScripts.queryLabel}</span>
                     </div>
 
                     <button
@@ -494,7 +499,7 @@ export const SqlScriptsPage: React.FC = () => {
                 </div>
                 {viewingSnippet.targetSystem && (
                   <p dir="ltr" className="text-xs font-mono text-slate-500">
-                    Target: {viewingSnippet.targetSystem}
+                    {t.common.target}: {viewingSnippet.targetSystem}
                   </p>
                 )}
               </div>
@@ -525,7 +530,7 @@ export const SqlScriptsPage: React.FC = () => {
             <div className="p-6 space-y-5 text-xs text-slate-700">
               {viewingSnippet.description && (
                 <div>
-                  <h4 className="font-bold text-slate-900 mb-1">Description</h4>
+                  <h4 className="font-bold text-slate-900 mb-1">{t.sqlScripts.descriptionLabel}</h4>
                   <p className="leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-100">
                     {viewingSnippet.description}
                   </p>
@@ -580,7 +585,7 @@ export const SqlScriptsPage: React.FC = () => {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] border border-slate-200 overflow-y-auto flex flex-col">
             <div className="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between z-10 rounded-t-2xl">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Database className="w-5 h-5 text-blue-600" />
+                <Database className="w-5 h-5 text-rose-600" />
                 <span>{editingSnippet ? t.sqlScripts.editScript : t.sqlScripts.addScript}</span>
               </h3>
               <button
@@ -603,15 +608,15 @@ export const SqlScriptsPage: React.FC = () => {
               {/* Title */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Title <span className="text-red-500">*</span>
+                  {t.sqlScripts.titleLabel} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder="e.g. Check Blocking Sessions, Reset Orphaned Users"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  placeholder={t.sqlScripts.titlePlaceholder}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
                 />
               </div>
 
@@ -619,26 +624,26 @@ export const SqlScriptsPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Category <span className="text-red-500">*</span>
+                    {t.sqlScripts.categoryLabel} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    placeholder="e.g. Maintenance, Health Check"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    placeholder={t.sqlScripts.categoryPlaceholder}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Risk Level <span className="text-red-500">*</span>
+                    {t.sqlScripts.riskLevel} <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={formData.riskLevel}
                     onChange={(e) => setFormData({ ...formData, riskLevel: e.target.value as any })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
                   >
                     <option value="LOW">{t.sqlScripts.riskLow}</option>
                     <option value="MEDIUM">{t.sqlScripts.riskMedium}</option>
@@ -649,15 +654,15 @@ export const SqlScriptsPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Target System
+                    {t.sqlScripts.targetSystem}
                   </label>
                   <input
                     type="text"
                     dir="ltr"
                     value={formData.targetSystem}
                     onChange={(e) => setFormData({ ...formData, targetSystem: e.target.value })}
-                    placeholder="e.g. MSSQL 2019+, MySQL 8.0"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-left"
+                    placeholder={t.sqlScripts.targetSystemPlaceholder}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 text-left"
                   />
                 </div>
               </div>
@@ -665,21 +670,21 @@ export const SqlScriptsPage: React.FC = () => {
               {/* Description */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Description
+                  {t.sqlScripts.descriptionLabel}
                 </label>
                 <textarea
                   rows={2}
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Summary of query action and operational context..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none"
+                  placeholder={t.sqlScripts.descriptionPlaceholder}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 resize-none"
                 />
               </div>
 
               {/* SQL Code */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  SQL Query Code <span className="text-red-500">*</span>
+                  {t.sqlScripts.sqlCode} <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   rows={8}
@@ -687,22 +692,22 @@ export const SqlScriptsPage: React.FC = () => {
                   dir="ltr"
                   value={formData.sqlCode}
                   onChange={(e) => setFormData({ ...formData, sqlCode: e.target.value })}
-                  placeholder="SELECT * FROM sys.dm_exec_requests..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-y text-left"
+                  placeholder={t.sqlScripts.sqlCodePlaceholder}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 resize-y text-left"
                 />
               </div>
 
               {/* Parameters & Precautions */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Parameters & Precautions
+                  {t.sqlScripts.parametersPrecautions}
                 </label>
                 <textarea
                   rows={3}
                   value={formData.parametersAndPrecautions}
                   onChange={(e) => setFormData({ ...formData, parametersAndPrecautions: e.target.value })}
-                  placeholder="Prerequisites, transaction rollback advice, parameter substitutions..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-y"
+                  placeholder={t.sqlScripts.parametersPlaceholder}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 resize-y"
                 />
               </div>
 
@@ -719,7 +724,7 @@ export const SqlScriptsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-xs disabled:opacity-50"
                 >
                   {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
                   <span>{isSaving ? t.common.saving : t.common.save}</span>

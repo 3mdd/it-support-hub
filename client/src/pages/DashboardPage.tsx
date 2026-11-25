@@ -139,31 +139,36 @@ export const DashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              {t.dashboard.title}
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200/60">
-              Live Operations
-            </span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-3.5 rounded-xl border border-slate-200/80 border-t-2 border-t-blue-600 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Activity className="w-4 h-4" />
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            {t.dashboard.subtitle}
-          </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">
+                {t.dashboard.title}
+              </h1>
+              <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold border border-blue-200/60 shrink-0">
+                {isRtl ? 'العمليات الحية' : 'Live Operations'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 truncate">
+              {t.dashboard.subtitle}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={fetchDashboard}
             disabled={isLoading}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>{t.common.loading ? (isLoading ? t.common.loading : 'Refresh') : 'Refresh'}</span>
+            <span>{isLoading ? t.common.loading : t.common.refresh}</span>
           </button>
         </div>
       </div>
@@ -185,22 +190,22 @@ export const DashboardPage: React.FC = () => {
       ) : data ? (
         <>
           {/* Live KPI Summary Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Card 1: Active Clients */}
             <Link
               to="/clients"
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-blue-300 transition-all group flex flex-col justify-between"
+              className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-indigo-300 transition-all group flex flex-col justify-between"
             >
               <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <Users className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <Users className="w-4 h-4" />
                 </div>
-                <span className="text-slate-400 group-hover:text-blue-600 transition-colors">
+                <span className="text-slate-400 group-hover:text-indigo-600 transition-colors">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
-              <div className="mt-4">
-                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
+              <div className="mt-2.5">
+                <span className="text-2xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
                   {data.counts.activeClients}
                 </span>
                 <span className="text-xs font-semibold text-slate-500 block mt-0.5">
@@ -212,18 +217,18 @@ export const DashboardPage: React.FC = () => {
             {/* Card 2: Stored Credentials */}
             <Link
               to="/clients"
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-amber-300 transition-all group flex flex-col justify-between"
+              className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-amber-300 transition-all group flex flex-col justify-between"
             >
               <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <KeyRound className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <KeyRound className="w-4 h-4" />
                 </div>
                 <span className="text-slate-400 group-hover:text-amber-600 transition-colors">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
-              <div className="mt-4">
-                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
+              <div className="mt-2.5">
+                <span className="text-2xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
                   {data.counts.storedCredentials}
                 </span>
                 <span className="text-xs font-semibold text-slate-500 block mt-0.5">
@@ -235,23 +240,23 @@ export const DashboardPage: React.FC = () => {
             {/* Card 3: Approved Checklists */}
             <Link
               to="/checklists"
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-emerald-300 transition-all group flex flex-col justify-between"
+              className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-emerald-300 transition-all group flex flex-col justify-between"
             >
               <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <CheckSquare className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <CheckSquare className="w-4 h-4" />
                 </div>
                 <span className="text-slate-400 group-hover:text-emerald-600 transition-colors">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
-              <div className="mt-4">
+              <div className="mt-2.5">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
+                  <span className="text-2xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
                     {data.counts.approvedChecklists}
                   </span>
                   {data.counts.pendingApprovalChecklists > 0 && (
-                    <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                    <span className="text-[11px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                       {data.counts.pendingApprovalChecklists} {t.dashboard.kpi.pendingApprovals}
                     </span>
                   )}
@@ -265,19 +270,19 @@ export const DashboardPage: React.FC = () => {
             {/* Card 4: Checklist Executions (Active & Completed) */}
             <Link
               to="/checklists"
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-purple-300 transition-all group flex flex-col justify-between"
+              className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-emerald-300 transition-all group flex flex-col justify-between"
             >
               <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <PlayCircle className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <PlayCircle className="w-4 h-4" />
                 </div>
-                <span className="text-slate-400 group-hover:text-purple-600 transition-colors">
+                <span className="text-slate-400 group-hover:text-emerald-600 transition-colors">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
-              <div className="mt-4">
+              <div className="mt-2.5">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
+                  <span className="text-2xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
                     {data.counts.inProgressExecutions}
                   </span>
                   <span className="text-xs font-medium text-slate-500">
@@ -293,18 +298,18 @@ export const DashboardPage: React.FC = () => {
             {/* Card 5: Knowledge Articles */}
             <Link
               to="/knowledge-center"
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-indigo-300 transition-all group flex flex-col justify-between"
+              className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-violet-300 transition-all group flex flex-col justify-between"
             >
               <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <BookOpen className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <BookOpen className="w-4 h-4" />
                 </div>
-                <span className="text-slate-400 group-hover:text-indigo-600 transition-colors">
+                <span className="text-slate-400 group-hover:text-violet-600 transition-colors">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
-              <div className="mt-4">
-                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
+              <div className="mt-2.5">
+                <span className="text-2xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
                   {data.counts.knowledgeArticles}
                 </span>
                 <span className="text-xs font-semibold text-slate-500 block mt-0.5">
@@ -316,18 +321,18 @@ export const DashboardPage: React.FC = () => {
             {/* Card 6: Troubleshooting KB */}
             <Link
               to="/knowledge-center"
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-rose-300 transition-all group flex flex-col justify-between"
+              className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-violet-300 transition-all group flex flex-col justify-between"
             >
               <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <HelpCircle className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <HelpCircle className="w-4 h-4" />
                 </div>
-                <span className="text-slate-400 group-hover:text-rose-600 transition-colors">
+                <span className="text-slate-400 group-hover:text-violet-600 transition-colors">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
-              <div className="mt-4">
-                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
+              <div className="mt-2.5">
+                <span className="text-2xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
                   {data.counts.troubleshootingIssues}
                 </span>
                 <span className="text-xs font-semibold text-slate-500 block mt-0.5">
@@ -339,18 +344,18 @@ export const DashboardPage: React.FC = () => {
             {/* Card 7: Software & Tools */}
             <Link
               to="/software-tools"
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-cyan-300 transition-all group flex flex-col justify-between"
+              className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-sky-300 transition-all group flex flex-col justify-between"
             >
               <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <Wrench className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <Wrench className="w-4 h-4" />
                 </div>
-                <span className="text-slate-400 group-hover:text-cyan-600 transition-colors">
+                <span className="text-slate-400 group-hover:text-sky-600 transition-colors">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
-              <div className="mt-4">
-                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
+              <div className="mt-2.5">
+                <span className="text-2xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
                   {data.counts.softwareTools}
                 </span>
                 <span className="text-xs font-semibold text-slate-500 block mt-0.5">
@@ -362,18 +367,18 @@ export const DashboardPage: React.FC = () => {
             {/* Card 8: SQL Scripts */}
             <Link
               to="/sql-scripts"
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-teal-300 transition-all group flex flex-col justify-between"
+              className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-rose-300 transition-all group flex flex-col justify-between"
             >
               <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <Database className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <Database className="w-4 h-4" />
                 </div>
-                <span className="text-slate-400 group-hover:text-teal-600 transition-colors">
+                <span className="text-slate-400 group-hover:text-rose-600 transition-colors">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
-              <div className="mt-4">
-                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
+              <div className="mt-2.5">
+                <span className="text-2xl font-extrabold text-slate-900 font-mono tracking-tight" dir="ltr">
                   {data.counts.sqlSnippets}
                 </span>
                 <span className="text-xs font-semibold text-slate-500 block mt-0.5">
@@ -384,8 +389,8 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {/* Recent Activity Feed */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <div>
                 <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <Activity className="w-4 h-4 text-blue-600" />

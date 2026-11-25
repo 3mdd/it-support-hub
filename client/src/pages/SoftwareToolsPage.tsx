@@ -223,27 +223,32 @@ export const SoftwareToolsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              {t.software.title}
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-cyan-50 text-cyan-700 text-xs font-semibold border border-cyan-200/60">
-              Toolbox
-            </span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-3.5 rounded-xl border border-slate-200/80 border-t-2 border-t-sky-600 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Wrench className="w-4 h-4" />
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            {t.software.subtitle}
-          </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">
+                {t.software.title}
+              </h1>
+              <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[11px] font-semibold border border-sky-200/60 shrink-0">
+                {t.software.badgeLabel}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 truncate">
+              {t.software.subtitle}
+            </p>
+          </div>
         </div>
 
         {canEdit && (
           <button
             onClick={handleOpenAdd}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer self-start sm:self-auto shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>{t.software.addSoftware}</span>
@@ -252,7 +257,7 @@ export const SoftwareToolsPage: React.FC = () => {
       </div>
 
       {/* Filter / Search Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center gap-3">
+      <div className="bg-white rounded-xl border border-slate-200/80 p-3 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
         <div className="relative flex-1">
           <Search className={`w-4 h-4 absolute top-3 text-slate-400 ${isRtl ? 'right-3.5' : 'left-3.5'}`} />
           <input
@@ -314,14 +319,14 @@ export const SoftwareToolsPage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {softwareList.map((item) => {
             const isCopied = copiedId === item.id;
             return (
               <div
                 key={item.id}
                 onClick={() => setViewingItem(item)}
-                className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs hover:shadow-sm hover:border-cyan-400 transition-all flex flex-col justify-between gap-4 cursor-pointer group"
+                className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-sm hover:border-sky-400 transition-all flex flex-col justify-between gap-3 cursor-pointer group"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
@@ -564,8 +569,8 @@ export const SoftwareToolsPage: React.FC = () => {
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Wireshark, Process Explorer, Putty"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  placeholder={t.software.namePlaceholder}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                 />
               </div>
 
@@ -580,8 +585,8 @@ export const SoftwareToolsPage: React.FC = () => {
                     required
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    placeholder="e.g. Diagnostics, Remote Support, Network"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    placeholder={t.software.categoryPlaceholder}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                   />
                 </div>
 
@@ -594,8 +599,8 @@ export const SoftwareToolsPage: React.FC = () => {
                     dir="ltr"
                     value={formData.version}
                     onChange={(e) => setFormData({ ...formData, version: e.target.value })}
-                    placeholder="e.g. 4.2.1 or Latest"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-left"
+                    placeholder={t.software.versionPlaceholder}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 text-left"
                   />
                 </div>
               </div>
@@ -609,8 +614,8 @@ export const SoftwareToolsPage: React.FC = () => {
                   type="text"
                   value={formData.vendor}
                   onChange={(e) => setFormData({ ...formData, vendor: e.target.value })}
-                  placeholder="e.g. Microsoft Sysinternals, Wireshark Foundation"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  placeholder={t.software.vendorPlaceholder}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                 />
               </div>
 
@@ -624,8 +629,8 @@ export const SoftwareToolsPage: React.FC = () => {
                   dir="ltr"
                   value={formData.downloadLocation}
                   onChange={(e) => setFormData({ ...formData, downloadLocation: e.target.value })}
-                  placeholder="e.g. \\NAS-SUPPORT-01\Tools\SysinternalsSuite.zip"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-left"
+                  placeholder={t.software.downloadLocationPlaceholder}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 text-left"
                 />
               </div>
 
@@ -638,8 +643,8 @@ export const SoftwareToolsPage: React.FC = () => {
                   rows={2}
                   value={formData.purpose}
                   onChange={(e) => setFormData({ ...formData, purpose: e.target.value })}
-                  placeholder="Describe when and why technicians should use this tool..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none"
+                  placeholder={t.software.purposePlaceholder}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 resize-none"
                 />
               </div>
 
@@ -652,8 +657,8 @@ export const SoftwareToolsPage: React.FC = () => {
                   rows={3}
                   value={formData.installNotes}
                   onChange={(e) => setFormData({ ...formData, installNotes: e.target.value })}
-                  placeholder="Silent flags, license key locations, or prerequisites..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-y"
+                  placeholder={t.software.installNotesPlaceholder}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 resize-y"
                 />
               </div>
 

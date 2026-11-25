@@ -131,7 +131,7 @@ export const ClientNetworkPathsTab: React.FC<ClientNetworkPathsTabProps> = ({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title.trim() || !formData.path.trim()) {
-      setFormError(isRtl ? 'يرجى إدخال عنوان المسار والمسار نفسه' : 'Please provide both title and network path.');
+      setFormError(t.networkPaths.validationError);
       return;
     }
 
@@ -466,12 +466,12 @@ export const ClientNetworkPathsTab: React.FC<ClientNetworkPathsTabProps> = ({
                     onChange={(e) => setFormData({ ...formData, pathType: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   >
-                    <option value="UNC">UNC Share (\\host\share)</option>
-                    <option value="SMB">SMB Share</option>
-                    <option value="NFS">NFS Mount</option>
-                    <option value="HTTP">Web / WebDAV</option>
-                    <option value="FTP">FTP / SFTP</option>
-                    <option value="LOCAL">Local Drive Path</option>
+                    <option value="UNC">{t.networkPaths.pathTypes.UNC}</option>
+                    <option value="SMB">{t.networkPaths.pathTypes.SMB}</option>
+                    <option value="NFS">{t.networkPaths.pathTypes.NFS}</option>
+                    <option value="HTTP">{t.networkPaths.pathTypes.HTTP}</option>
+                    <option value="FTP">{t.networkPaths.pathTypes.FTP}</option>
+                    <option value="LOCAL">{t.networkPaths.pathTypes.LOCAL}</option>
                   </select>
                 </div>
 
