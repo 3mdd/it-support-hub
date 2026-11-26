@@ -44,12 +44,13 @@ dashboardRouter.get('/summary', requireAuth, async (req: Request, res: Response)
         select: {
           versions: {
             orderBy: [{ createdAt: 'desc' }, { versionNumber: 'desc' }],
+            take: 1,
             select: { status: true },
           },
         },
       }).then((templates) => ({
         approved: templates.filter((template) =>
-          template.versions.some((version) => ['APPROVED', 'PUBLISHED'].includes(version.status)),
+          ['APPROVED', 'PUBLISHED'].includes(template.versions[0]?.status || ''),
         ).length,
         pending: templates.filter((template) => template.versions[0]?.status === 'PENDING_APPROVAL').length,
       })),

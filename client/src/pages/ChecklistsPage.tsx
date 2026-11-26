@@ -64,9 +64,8 @@ const InspectModal: React.FC<InspectModalProps> = ({
   const steps = displayVersion?.steps ?? [];
   const isDraftOrRejected = ['DRAFT', 'REJECTED', 'RETURNED_FOR_CHANGES'].includes(latest?.status ?? '');
   const isPending = latest?.status === 'PENDING_APPROVAL';
-  const approvedVersion: ChecklistVersion | undefined = template.versions?.find(
-    (v: ChecklistVersion) => ['APPROVED', 'PUBLISHED'].includes(v.status),
-  );
+  const executableVersion: ChecklistVersion | undefined =
+    latest && ['APPROVED', 'PUBLISHED'].includes(latest.status) ? latest : undefined;
 
   return (
     <div
@@ -249,8 +248,8 @@ const InspectModal: React.FC<InspectModalProps> = ({
               {c.edit}
             </button>
           )}
-          {canWrite && approvedVersion && (
-            <button onClick={() => onRun(approvedVersion.id)} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">
+          {canWrite && executableVersion && (
+            <button onClick={() => onRun(executableVersion.id)} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">
               <Play size={14} />{c.run}
             </button>
           )}
@@ -600,7 +599,7 @@ export const ChecklistsPage: React.FC = () => {
             ) : (
               templates.map(item => {
                 const latest = item.latestVersion ?? item.versions?.[0];
-                const approvedVersion = item.activeVersion;
+                const executableVersion = latest && ['APPROVED', 'PUBLISHED'].includes(latest.status) ? latest : undefined;
                 const isItemPending = latest?.status === 'PENDING_APPROVAL';
                 const isItemDraftOrRejected = ['DRAFT', 'REJECTED', 'RETURNED_FOR_CHANGES'].includes(latest?.status ?? '');
                 return (
@@ -637,8 +636,8 @@ export const ChecklistsPage: React.FC = () => {
                           <Eye size={12} />
                           {c.view}
                         </button>
-                        {canWrite && approvedVersion && ['APPROVED', 'PUBLISHED'].includes(approvedVersion.status) && (
-                          <button onClick={() => openRun(approvedVersion.id, approvedVersion.title)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap">
+                        {canWrite && executableVersion && (
+                          <button onClick={() => openRun(executableVersion.id, executableVersion.title)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap">
                             <Play size={12} />{c.run}
                           </button>
                         )}

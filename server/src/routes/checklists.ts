@@ -101,7 +101,7 @@ checklistsRouter.get('/checklists/templates', requireAuth, async (req, res) => {
   try {
     const q = String(req.query.q || '').trim(); const status = String(req.query.status || '').trim(); const category = String(req.query.category || '').trim();
     const templates = await prisma.checklistTemplate.findMany({ where: { isArchived: false, ...(category ? { category: { contains: category } } : {}), ...(q ? { OR: [{ templateCode: { contains: q } }, { category: { contains: q } }, { versions: { some: { title: { contains: q } } } }] } : {}) }, include: templateInclude(), orderBy: { updatedAt: 'desc' } });
-    const result = templates.map(t => { const latest = t.versions[0] || null; const active = currentVersion(t); return { ...t, activeVersion: active, latestVersion: latest, status: latest?.status || 'EMPTY', stepCount: latest?._count.steps || 0, activeStepCount: active?._count.steps || 0 }; }).filter(t => !status || t.status === status);
+    const result = templates.map(t => { const latest = t.versions[0] || null; const active = currentVersion(t); const canExecute = ['APPROVED', 'PUBLISHED'].includes(latest?.status || ''); return { ...t, activeVersion: active, latestVersion: latest, executableVersionId: canExecute ? latest!.id : null, canExecute, status: latest?.status || 'EMPTY', stepCount: latest?._count.steps || 0, activeStepCount: active?._count.steps || 0 }; }).filter(t => !status || t.status === status);
     res.json({ success: true, data: result });
   } catch (err) { console.error('List checklist templates failed:', err); res.status(500).json({ success: false, message: 'Failed to list checklist templates.' }); }
 });
@@ -253,8 +253,19 @@ checklistsRouter.post('/clients/:clientId/checklist-executions', requireAuth, re
   try {
     const client = await prisma.client.findFirst({ where: { id: String(req.params.clientId), isDeleted: false } });
     if (!client) { res.status(404).json({ success: false, message: 'Client not found.' }); return; }
-    const version = await prisma.checklistTemplateVersion.findUnique({ where: { id: parsed.data.templateVersionId }, include: { steps: { orderBy: { stepOrder: 'asc' } } } });
-    if (!version || !['APPROVED', 'PUBLISHED'].includes(version.status)) { res.status(400).json({ success: false, message: 'An approved checklist template version is required.' }); return; }
+    const version = await prisma.checklistTemplateVersion.findUnique({
+      where: { id: parsed.data.templateVersionId },
+      include: {
+        steps: { orderBy: { stepOrder: 'asc' } },
+        template: { include: { versions: { orderBy: [{ createdAt: 'desc' }, { versionNumber: 'desc' }], take: 1 } } },
+      },
+    });
+    const latestVersion = version?.template.versions[0];
+    if (!version || !latestVersion || !['APPROVED', 'PUBLISHED'].includes(latestVersion.status)) {
+      res.status(400).json({ success: false, message: 'Cannot execute a checklist template while its latest version is pending approval or unapproved.' });
+      return;
+    }
+    if (!['APPROVED', 'PUBLISHED'].includes(version.status)) { res.status(400).json({ success: false, message: 'An approved checklist template version is required.' }); return; }
     const execution = await prisma.$transaction(tx => tx.checklistExecution.create({ data: { executionCode: `EX-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, clientId: client.id, templateVersionId: version.id, executedById: req.user!.id, status: 'IN_PROGRESS', executionSteps: { create: version.steps.map(s => ({ templateStepId: s.id, stepOrder: s.stepOrder, titleSnapshot: s.title, instructionsSnapshot: s.instructions, isRequiredSnapshot: s.isRequired, status: 'PENDING' })) } }, include: executionInclude() }));
     await logAuditEvent({ userId: req.user!.id, clientId: client.id, action: 'CHECKLIST_EXECUTION_STARTED', entityType: 'ChecklistExecution', entityId: execution.id, details: { executionCode: execution.executionCode, templateVersionId: version.id, externalTicketRef: parsed.data.externalTicketRef || null, notes: parsed.data.notes || null }, req });
     res.status(201).json({ success: true, data: serializeExecution(execution) });

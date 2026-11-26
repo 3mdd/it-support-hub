@@ -64,9 +64,13 @@ export const ClientChecklistsTab: React.FC<Props> = ({ clientId, clientName, cli
       const r = await fetch('/api/checklists/templates', { credentials: 'include' });
       const d = await r.json();
       if (!r.ok || !d.success) throw new Error(errText(d, c.loadError));
-      const approved = (d.data || []).filter((x: ChecklistTemplate) => ['APPROVED', 'PUBLISHED'].includes(x.activeVersion?.status || ''));
-      setTemplates(approved);
-      setTemplateId(approved[0]?.activeVersion?.id || '');
+      const executable = (d.data || []).filter((x: ChecklistTemplate) => {
+        const latest = x.latestVersion ?? x.versions?.[0];
+        return ['APPROVED', 'PUBLISHED'].includes(latest?.status || '');
+      });
+      setTemplates(executable);
+      const firstLatest = executable[0]?.latestVersion ?? executable[0]?.versions?.[0];
+      setTemplateId(firstLatest?.id || '');
     } catch (e) {
       setError(e instanceof Error ? e.message : c.loadError);
     }
@@ -248,11 +252,15 @@ export const ClientChecklistsTab: React.FC<Props> = ({ clientId, clientName, cli
             <label className="mb-1 block text-sm font-semibold">{c.selectTemplate}</label>
             {templates.length ? (
               <select value={templateId} onChange={e => setTemplateId(e.target.value)} className="w-full rounded-lg border px-3 py-2.5">
-                {templates.map(tpl => (
-                  <option key={tpl.activeVersion!.id} value={tpl.activeVersion!.id}>
-                    {tpl.activeVersion!.title} · {tpl.templateCode} · v{tpl.activeVersion!.versionNumber}
-                  </option>
-                ))}
+                {templates.map(tpl => {
+                  const latest = tpl.latestVersion ?? tpl.versions?.[0];
+                  if (!latest) return null;
+                  return (
+                    <option key={latest.id} value={latest.id}>
+                      {latest.title} · {tpl.templateCode} · v{latest.versionNumber}
+                    </option>
+                  );
+                })}
               </select>
             ) : (
               <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">{c.noApproved}</p>
