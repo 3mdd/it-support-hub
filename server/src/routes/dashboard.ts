@@ -15,8 +15,7 @@ dashboardRouter.get('/summary', requireAuth, async (req: Request, res: Response)
       dataCollectionsCount,
       storedCredentialsCount,
       networkPathsCount,
-      approvedTemplatesCount,
-      pendingApprovalTemplatesCount,
+      checklistTemplateCounts,
       inProgressExecutionsCount,
       completedExecutionsCount,
       knowledgeArticlesCount,
@@ -39,14 +38,21 @@ dashboardRouter.get('/summary', requireAuth, async (req: Request, res: Response)
       prisma.clientNetworkPath.count({
         where: { isActive: true },
       }),
-      // 5. Approved Checklist Templates
-      prisma.checklistTemplateVersion.count({
-        where: { status: { in: ['APPROVED', 'PUBLISHED'] } },
-      }),
-      // 6. Pending Approval Templates
-      prisma.checklistTemplateVersion.count({
-        where: { status: 'PENDING_APPROVAL' },
-      }),
+      // 5. Distinct active templates, using the same version ordering as /checklists/templates
+      prisma.checklistTemplate.findMany({
+        where: { isArchived: false },
+        select: {
+          versions: {
+            orderBy: [{ createdAt: 'desc' }, { versionNumber: 'desc' }],
+            select: { status: true },
+          },
+        },
+      }).then((templates) => ({
+        approved: templates.filter((template) =>
+          template.versions.some((version) => ['APPROVED', 'PUBLISHED'].includes(version.status)),
+        ).length,
+        pending: templates.filter((template) => template.versions[0]?.status === 'PENDING_APPROVAL').length,
+      })),
       // 7. In-Progress Checklist Executions
       prisma.checklistExecution.count({
         where: { status: 'IN_PROGRESS' },
@@ -112,8 +118,8 @@ dashboardRouter.get('/summary', requireAuth, async (req: Request, res: Response)
           dataCollections: dataCollectionsCount,
           storedCredentials: storedCredentialsCount,
           networkPaths: networkPathsCount,
-          approvedChecklists: approvedTemplatesCount,
-          pendingApprovalChecklists: pendingApprovalTemplatesCount,
+          approvedChecklists: checklistTemplateCounts.approved,
+          pendingApprovalChecklists: checklistTemplateCounts.pending,
           inProgressExecutions: inProgressExecutionsCount,
           completedExecutions: completedExecutionsCount,
           knowledgeArticles: knowledgeArticlesCount,

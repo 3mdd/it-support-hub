@@ -181,7 +181,7 @@ export const ClientChecklistsTab: React.FC<Props> = ({ clientId, clientName, cli
 
                 return (
                   <tr key={run.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-4 py-3">
+                    <td className="min-w-[240px] md:min-w-[300px] whitespace-normal leading-snug px-4 py-3">
                       <div className="font-semibold text-slate-900">{run.templateVersion.title}</div>
                       <bdi dir="ltr" className="text-xs font-mono text-slate-500">{run.templateVersion.template.templateCode}</bdi>
                     </td>

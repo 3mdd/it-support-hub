@@ -608,8 +608,8 @@ export const ChecklistsPage: React.FC = () => {
                     <td className="px-3 py-2.5">
                       <bdi dir="ltr" className="font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">{item.templateCode}</bdi>
                     </td>
-                    <td className="px-3 py-2.5 font-medium text-slate-900 max-w-[220px]">
-                      <span className="line-clamp-1">{latest?.title ?? '—'}</span>
+                    <td className="min-w-[240px] md:min-w-[300px] whitespace-normal leading-snug px-3 py-2.5 font-medium text-slate-900">
+                      {latest?.title ?? '—'}
                     </td>
                     <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">{item.category}</td>
                     <td className="px-3 py-2.5">
@@ -717,7 +717,7 @@ export const ChecklistsPage: React.FC = () => {
                     return (
                       <tr key={run.id} className="hover:bg-slate-50/70">
                         <td className="px-4 py-3"><div className="font-medium text-slate-900">{isRtl ? run.client.nameAr || run.client.nameEn : run.client.nameEn || run.client.nameAr}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.client.code}</bdi></td>
-                        <td className="px-4 py-3"><div className="font-medium text-slate-900">{run.templateVersion.title}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.templateVersion.template.templateCode} · v{run.templateVersion.versionNumber}</bdi></td>
+                        <td className="min-w-[240px] md:min-w-[300px] whitespace-normal leading-snug px-4 py-3"><div className="font-medium text-slate-900">{run.templateVersion.title}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500 whitespace-nowrap">{run.templateVersion.template.templateCode} · v{run.templateVersion.versionNumber}</bdi></td>
                         <td className="px-4 py-3">{isRtl ? run.executedBy.fullNameAr || run.executedBy.fullNameEn : run.executedBy.fullNameEn || run.executedBy.fullNameAr}</td>
                         <td className="px-4 py-3"><span dir="ltr">{run.completedStepCount || 0} / {run.totalStepCount || 0}</span></td>
                         <td className="px-4 py-3"><StatusBadge value={run.status} labels={c} /></td>

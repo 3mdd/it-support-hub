@@ -214,7 +214,7 @@ export const DashboardPage: React.FC = () => {
               </div>
             </Link>
 
-            {/* Card 2: Stored Credentials */}
+            {/* Card 2: Saved Passwords & Logins */}
             <Link
               to="/clients"
               className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-sm hover:border-amber-300 transition-all group flex flex-col justify-between"
