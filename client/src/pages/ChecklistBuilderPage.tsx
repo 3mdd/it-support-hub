@@ -48,7 +48,7 @@ const AR_AI_PROMPT = `أنت مساعد خبير في توثيق إجراءات 
 type DraftStep = ChecklistStep & { localId: string; imageFile?: File };
 
 const createStep = (): DraftStep => ({
-  localId: crypto.randomUUID(),
+  localId: generateUUID(),
   stepOrder: 1,
   title: '',
   instructions: '',
@@ -57,6 +57,19 @@ const createStep = (): DraftStep => ({
 
 const errorText = (d: any, fallback: string) =>
   d?.message || d?.error?.message || d?.error || fallback;
+
+
+function generateUUID(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 
 /* ------------------------------------------------------------------ */
 /*  ChecklistBuilderPage                                                 */
@@ -128,7 +141,7 @@ export const ChecklistBuilderPage: React.FC = () => {
         setSteps(
           (version?.steps ?? []).map((s: ChecklistStep) => ({
             ...s,
-            localId: crypto.randomUUID(),
+            localId: generateUUID(),
           }))
         );
       } catch (e) {
@@ -180,7 +193,7 @@ export const ChecklistBuilderPage: React.FC = () => {
         const full = g.join('\n');
         const optional = /\(optional\)|\(اختياري\)/i.test(full);
         return {
-          localId: crypto.randomUUID(),
+          localId: generateUUID(),
           stepOrder: 1,
           title: g[0].replace(/\s*\((?:optional|اختياري)\)/ig, '').trim(),
           instructions: g.slice(1).join('\n').replace(/\s*\((?:optional|اختياري)\)/ig, '').trim(),
