@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import { copyToClipboard } from '../../utils/clipboard';
 
 export interface ClientNetworkPath {
   id: string;
@@ -93,7 +94,7 @@ export const ClientNetworkPathsTab: React.FC<ClientNetworkPathsTabProps> = ({
   }, [fetchPaths]);
 
   const handleCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
+    copyToClipboard(text);
     setCopiedId(id);
     setTimeout(() => {
       setCopiedId((curr) => (curr === id ? null : curr));

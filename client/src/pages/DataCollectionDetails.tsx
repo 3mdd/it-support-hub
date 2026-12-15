@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
+import { copyToClipboard } from '../utils/clipboard';
 
 export const DataCollectionDetails: React.FC = () => {
   const { id: clientId, recordId } = useParams<{ id: string; recordId: string }>();
@@ -59,7 +60,7 @@ export const DataCollectionDetails: React.FC = () => {
 
   const handleCopyPath = () => {
     if (!record?.destinationFolderPath) return;
-    navigator.clipboard.writeText(record.destinationFolderPath);
+    copyToClipboard(record.destinationFolderPath);
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
   };

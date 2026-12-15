@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ChecklistStep } from '../components/checklists/types';
+import { copyToClipboard } from '../utils/clipboard';
 
 /* ------------------------------------------------------------------ */
 /*  AI Formatting Prompts for Quick Import Parser                     */
@@ -96,26 +97,13 @@ export const ChecklistBuilderPage: React.FC = () => {
   const copyAiPrompt = async () => {
     const textToCopy = isRtl ? AR_AI_PROMPT : EN_AI_PROMPT;
     try {
-      if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(textToCopy);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = textToCopy;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      }
+      await copyToClipboard(textToCopy);
       setCopiedAiPrompt(true);
       setTimeout(() => setCopiedAiPrompt(false), 2500);
     } catch (err) {
       console.error('Failed to copy AI formatting prompt:', err);
     }
   };
-
   /* ---------------------------------------------------------------- */
   /*  Load existing template for edit                                   */
   /* ---------------------------------------------------------------- */

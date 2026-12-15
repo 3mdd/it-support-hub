@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { CredentialDetailsModal } from './CredentialDetailsModal';
 import { CredentialFormModal, CredentialRecord } from './CredentialFormModal';
+import { copyToClipboard } from '../../utils/clipboard';
 
 interface Props { clientId:string; clientName:string; clientCode:string; onCountUpdate:(count:number)=>void; }
 export const AccessCredentialsTab:React.FC<Props>=({clientId,clientName,clientCode,onCountUpdate})=>{
@@ -12,7 +13,7 @@ export const AccessCredentialsTab:React.FC<Props>=({clientId,clientName,clientCo
  const refresh=useCallback(async()=>{setLoading(true);setError('');try{const r=await fetch(`/api/clients/${clientId}/credentials`,{credentials:'include'});const d=await r.json();if(!r.ok||!d.success)throw new Error();const list=d.credentials||d.data||[];setItems(list);onCountUpdate(list.length);}catch{setError(x.loadError);}finally{setLoading(false);}},[clientId,x.loadError]);
  useEffect(()=>{refresh();},[refresh]);
  const filtered=useMemo(()=>{const q=query.trim().toLowerCase();if(!q)return items;return items.filter(c=>[c.systemName,c.applicationName,c.username,c.account,c.server,c.serverOrUrl,c.serverHostname,c.serverUrl,c.hostname,c.url,c.purpose].some(v=>String(v||'').toLowerCase().includes(q)));},[items,query]);
- const cp=async(value:string)=>{try{await navigator.clipboard.writeText(value);}catch{setError(x.loadError);}};
+ const cp=async(value:string)=>{try{await copyToClipboard(value);}catch{setError(x.loadError);}};
  const get=(c:CredentialRecord,key:string,...aliases:string[])=>String(c[key]??aliases.map(a=>c[a]).find(Boolean)??'');
  return <section className="space-y-3" dir={isRtl?'rtl':'ltr'}>
  <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-50/60 border border-amber-200/80 border-t-2 border-t-amber-600 rounded-xl px-4 py-3">

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
+import { copyToClipboard } from '../utils/clipboard';
 
 export interface SqlSnippetItem {
   id: string;
@@ -116,7 +117,7 @@ export const SqlScriptsPage: React.FC = () => {
   }, [fetchSnippets]);
 
   const handleCopy = (id: string, code: string) => {
-    navigator.clipboard.writeText(code);
+    copyToClipboard(code);
     setCopiedId(id);
     setTimeout(() => {
       setCopiedId((curr) => (curr === id ? null : curr));
