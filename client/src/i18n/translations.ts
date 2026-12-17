@@ -32,7 +32,6 @@ export interface AppTranslations {
     roleAdmin: string;
     roleViewer: string;
     invalidCredentials: string;
-    devHint: string;
   };
   roles: {
     ADMIN: string;
@@ -458,13 +457,12 @@ export const translations: Record<Language, AppTranslations> = {
       loginButton: 'Sign In',
       loggingIn: 'Authenticating...',
       logout: 'Sign Out',
-      quickFillTitle: 'Local Dev Quick Fill (Password: SupportHub@2026)',
+      quickFillTitle: 'Quick Fill (Read-Only)',
       roleTechnician: 'Technician',
       roleApprover: 'Approver',
       roleAdmin: 'Admin',
       roleViewer: 'Auditor (Read-Only)',
       invalidCredentials: 'Invalid username or password',
-      devHint: 'Default password for all seeded accounts: SupportHub@2026',
     },
     roles: {
       ADMIN: 'Administrator',
@@ -906,13 +904,12 @@ export const translations: Record<Language, AppTranslations> = {
       loginButton: 'دخول',
       loggingIn: 'جارٍ التحقق...',
       logout: 'تسجيل الخروج',
-      quickFillTitle: 'تعبئة سريعة لبيئة التطوير (كلمة المرور: SupportHub@2026)',
+      quickFillTitle: 'تعبئة سريعة (للقراءة فقط)',
       roleTechnician: 'فني',
       roleApprover: 'معتمد',
       roleAdmin: 'مدير النظام',
       roleViewer: 'مراقب (قراءة فقط)',
       invalidCredentials: 'اسم المستخدم أو كلمة المرور غير صحيحة',
-      devHint: 'كلمة المرور الافتراضية لجميع الحسابات: SupportHub@2026',
     },
     roles: {
       ADMIN: 'مدير النظام',

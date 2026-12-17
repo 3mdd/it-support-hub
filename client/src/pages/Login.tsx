@@ -148,51 +148,21 @@ export const Login: React.FC = () => {
             </button>
           </form>
 
-          {/* Quick-Fill Dev Accounts */}
+          {/* Quick-Fill Read-Only Account */}
           <div className="mt-8 pt-6 border-t border-slate-700/60">
             <p className="text-[11px] font-semibold text-slate-400 mb-3 text-center">
               {t.auth.quickFillTitle}
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickFill('tariq')}
-                className="px-2.5 py-2 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-600/50 flex flex-col items-center gap-0.5 transition-colors cursor-pointer"
-              >
-                <span className="font-semibold text-blue-400">tariq</span>
-                <span className="text-[10px] text-slate-400">{t.auth.roleTechnician}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickFill('david')}
-                className="px-2.5 py-2 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-600/50 flex flex-col items-center gap-0.5 transition-colors cursor-pointer"
-              >
-                <span className="font-semibold text-green-400">david</span>
-                <span className="text-[10px] text-slate-400">{t.auth.roleApprover}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickFill('admin')}
-                className="px-2.5 py-2 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-600/50 flex flex-col items-center gap-0.5 transition-colors cursor-pointer"
-              >
-                <span className="font-semibold text-purple-400">admin</span>
-                <span className="text-[10px] text-slate-400">{t.auth.roleAdmin}</span>
-              </button>
-
+            <div className="flex justify-center">
               <button
                 type="button"
                 onClick={() => handleQuickFill('viewer')}
-                className="px-2.5 py-2 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-600/50 flex flex-col items-center gap-0.5 transition-colors cursor-pointer"
+                className="w-full max-w-[240px] px-3 py-2 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-600/50 flex flex-col items-center gap-0.5 transition-colors cursor-pointer"
               >
                 <span className="font-semibold text-amber-400">viewer</span>
                 <span className="text-[10px] text-slate-400">{t.auth.roleViewer}</span>
               </button>
             </div>
-            <p className="text-[10px] text-slate-500 text-center mt-3" dir="ltr">
-              {t.auth.devHint}
-            </p>
           </div>
         </div>
       </div>
