@@ -716,8 +716,10 @@ export const ChecklistsPage: React.FC = () => {
               {executionsLoading ? <tr><td colSpan={6} className="py-10 text-center text-slate-500"><Loader2 className="mx-auto mb-2 animate-spin" size={22} />{c.loading}</td></tr>
                 : executions.length === 0 ? <tr><td colSpan={6} className="py-10 text-center text-slate-500">{c.noRecentExecutions}</td></tr>
                   : executions.slice(0, 10).map(run => {
-                    const canCancelThis = canWrite && run.status === 'IN_PROGRESS';
-                    const canDeleteThis = canWrite && run.status !== 'COMPLETED' && (user?.role === 'ADMIN' || user?.role === 'APPROVER' || run.executedBy?.id === user?.id);
+                    const isOwnerOrAdmin = !!user && (user.role === 'ADMIN' || run.executedBy?.id === user.id);
+                    const canManageThis = canWrite && isOwnerOrAdmin;
+                    const canCancelThis = canManageThis && run.status === 'IN_PROGRESS';
+                    const canDeleteThis = canManageThis && run.status !== 'COMPLETED';
                     return (
                       <tr key={run.id} className="hover:bg-slate-50/70">
                         <td className="px-4 py-3"><div className="font-medium text-slate-900">{clientDisplayName(run.client, isRtl)}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.client.code}</bdi></td>
@@ -731,7 +733,7 @@ export const ChecklistsPage: React.FC = () => {
                               onClick={() => navigate(`/checklist-executions/${run.id}`)}
                               className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 whitespace-nowrap"
                             >
-                              {run.status === 'IN_PROGRESS' ? c.continue : c.open}
+                              {run.status === 'IN_PROGRESS' && canManageThis ? c.continue : c.open}
                             </button>
                             {canCancelThis && (
                               <button

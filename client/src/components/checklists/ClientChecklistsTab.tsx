@@ -180,8 +180,10 @@ export const ClientChecklistsTab: React.FC<Props> = ({ clientId, clientName, cli
               runs.map(run => {
                 const isCompleted = run.status === 'COMPLETED';
                 const isCancelled = run.status === 'CANCELLED' || run.status === 'STOPPED';
-                const canCancelThis = canWrite && run.status === 'IN_PROGRESS';
-                const canDeleteThis = canWrite && !isCompleted && (user?.role === 'ADMIN' || user?.role === 'APPROVER' || run.executedBy?.id === user?.id);
+                const isOwnerOrAdmin = !!user && (user.role === 'ADMIN' || run.executedBy?.id === user.id);
+                const canManageThis = canWrite && isOwnerOrAdmin;
+                const canCancelThis = canManageThis && run.status === 'IN_PROGRESS';
+                const canDeleteThis = canManageThis && !isCompleted;
 
                 return (
                   <tr key={run.id} className="hover:bg-slate-50/70 transition-colors">
@@ -211,7 +213,7 @@ export const ClientChecklistsTab: React.FC<Props> = ({ clientId, clientName, cli
                           onClick={() => nav(`/checklist-executions/${run.id}`)}
                           className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 whitespace-nowrap"
                         >
-                          {run.status === 'IN_PROGRESS' ? c.continue : c.open}
+                          {run.status === 'IN_PROGRESS' && canManageThis ? c.continue : c.open}
                         </button>
                         {canCancelThis && (
                           <button

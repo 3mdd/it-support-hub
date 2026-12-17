@@ -74,6 +74,16 @@ function serializeExecution<T extends { executionSteps?: any[] }>(execution: T):
   if (!execution.executionSteps) return execution;
   return { ...execution, executionSteps: execution.executionSteps.map(s => ({ ...s, evidences: s.evidences?.map((e: any) => ({ ...e, fileSizeBytes: e.fileSizeBytes.toString() })) })) };
 }
+function canMutateExecution(execution: { executedById: string }, user: { id: string; role: string }): boolean {
+  return execution.executedById === user.id || user.role === 'ADMIN';
+}
+function executionForbidden(res: Response): void {
+  res.status(403).json({
+    success: false,
+    error: 'FORBIDDEN',
+    message: 'Only the user who started this execution or an administrator can modify it. / يُسمح فقط للمستخدم الذي بدأ هذا التنفيذ أو لمسؤول النظام بتعديله.',
+  });
+}
 async function saveUpload(file: Express.Multer.File, folder: 'checklist-instructions' | 'checklist-evidence') {
   // persistStagedAttachment performs MIME and magic-byte validation and keeps files outside the web root.
   const saved = await persistStagedAttachment(file.path, file.originalname, file.mimetype);
@@ -280,7 +290,9 @@ checklistsRouter.patch('/checklist-executions/:id/steps/:stepId', requireAuth, r
   if (!parsed.data.status && parsed.data.technicianNotes === undefined) { res.status(400).json({ success: false, message: 'At least one step field is required.' }); return; }
   try {
     const execution = await prisma.checklistExecution.findUnique({ where: { id: String(req.params.id) } });
-    if (!execution || execution.status !== 'IN_PROGRESS') { res.status(404).json({ success: false, message: 'Active checklist execution not found.' }); return; }
+    if (!execution) { res.status(404).json({ success: false, message: 'Active checklist execution not found.' }); return; }
+    if (!canMutateExecution(execution, req.user!)) { executionForbidden(res); return; }
+    if (execution.status !== 'IN_PROGRESS') { res.status(404).json({ success: false, message: 'Active checklist execution not found.' }); return; }
     const step = await prisma.checklistExecutionStep.findFirst({ where: { id: String(req.params.stepId), executionId: execution.id } }); if (!step) { res.status(404).json({ success: false, message: 'Execution step not found.' }); return; }
     const updated = await prisma.checklistExecutionStep.update({ where: { id: step.id }, data: { ...(parsed.data.status ? { status: parsed.data.status, completedAt: parsed.data.status === 'COMPLETED' ? new Date() : null } : {}), ...(parsed.data.technicianNotes !== undefined ? { technicianNotes: parsed.data.technicianNotes } : {}) } });
     await logAuditEvent({ userId: req.user!.id, clientId: execution.clientId, action: 'CHECKLIST_EXECUTION_STEP_UPDATED', entityType: 'ChecklistExecutionStep', entityId: step.id, details: { executionId: execution.id, status: updated.status, completedById: updated.status === 'COMPLETED' ? req.user!.id : null }, req });
@@ -292,7 +304,9 @@ checklistsRouter.post('/checklist-executions/:id/steps/:stepId/evidence', requir
   const file = req.file; if (!file) { res.status(400).json({ success: false, message: 'No evidence file uploaded.' }); return; }
   try {
     const step = await prisma.checklistExecutionStep.findFirst({ where: { id: String(req.params.stepId), executionId: String(req.params.id) }, include: { execution: true } });
-    if (!step || step.execution.status !== 'IN_PROGRESS') { await fs.promises.unlink(file.path).catch(() => {}); res.status(404).json({ success: false, message: 'Active execution step not found.' }); return; }
+    if (!step) { await fs.promises.unlink(file.path).catch(() => {}); res.status(404).json({ success: false, message: 'Active execution step not found.' }); return; }
+    if (!canMutateExecution(step.execution, req.user!)) { await fs.promises.unlink(file.path).catch(() => {}); executionForbidden(res); return; }
+    if (step.execution.status !== 'IN_PROGRESS') { await fs.promises.unlink(file.path).catch(() => {}); res.status(404).json({ success: false, message: 'Active execution step not found.' }); return; }
     const saved = await saveUpload(file, 'checklist-evidence');
     const evidence = await prisma.checklistExecutionEvidence.create({ data: { executionStepId: step.id, uploadedById: req.user!.id, originalFilename: saved.originalFilename, storedFilename: saved.storedFilename, relativePath: saved.relativePath, mimeType: saved.mimeType, fileSizeBytes: saved.fileSizeBytes, sha256Hash: saved.sha256Hash } });
     await logAuditEvent({ userId: req.user!.id, clientId: step.execution.clientId, action: 'CHECKLIST_EXECUTION_EVIDENCE_UPLOADED', entityType: 'ChecklistExecutionEvidence', entityId: evidence.id, details: { executionId: step.execution.id, stepId: step.id }, req });
@@ -306,7 +320,9 @@ checklistsRouter.get('/checklist-evidence/:id', requireAuth, async (req, res) =>
 checklistsRouter.post('/checklist-executions/:id/complete', requireAuth, requireRole(...writers), async (req, res) => {
   try {
     const execution = await prisma.checklistExecution.findUnique({ where: { id: String(req.params.id) }, include: { executionSteps: true } });
-    if (!execution || execution.status !== 'IN_PROGRESS') { res.status(404).json({ success: false, message: 'Active checklist execution not found.' }); return; }
+    if (!execution) { res.status(404).json({ success: false, message: 'Active checklist execution not found.' }); return; }
+    if (!canMutateExecution(execution, req.user!)) { executionForbidden(res); return; }
+    if (execution.status !== 'IN_PROGRESS') { res.status(404).json({ success: false, message: 'Active checklist execution not found.' }); return; }
     const incomplete = execution.executionSteps.filter(s => s.isRequiredSnapshot && s.status !== 'COMPLETED').map(s => ({ id: s.id, stepOrder: s.stepOrder, title: s.titleSnapshot, status: s.status }));
     if (incomplete.length) { res.status(400).json({ success: false, error: 'REQUIRED_STEPS_INCOMPLETE', message: 'Complete all required steps before finishing this checklist.', incompleteSteps: incomplete }); return; }
     const updated = await prisma.checklistExecution.update({ where: { id: execution.id }, data: { status: 'COMPLETED', completedOrStoppedAt: new Date() } });
@@ -324,6 +340,10 @@ checklistsRouter.post('/checklist-executions/:id/cancel', requireAuth, requireRo
     });
     if (!execution) {
       res.status(404).json({ success: false, message: 'Checklist execution not found.' });
+      return;
+    }
+    if (!canMutateExecution(execution, req.user!)) {
+      executionForbidden(res);
       return;
     }
     if (execution.status !== 'IN_PROGRESS') {
@@ -386,14 +406,8 @@ checklistsRouter.delete('/checklist-executions/:id', requireAuth, requireRole(..
       });
       return;
     }
-    const isOwner = execution.executedById === req.user!.id;
-    const isPrivileged = ['ADMIN', 'APPROVER'].includes(req.user!.role);
-    if (!isOwner && !isPrivileged) {
-      res.status(403).json({
-        success: false,
-        error: 'FORBIDDEN',
-        message: 'You can only delete executions that you started, unless you are an administrator or approver.',
-      });
+    if (!canMutateExecution(execution, req.user!)) {
+      executionForbidden(res);
       return;
     }
 

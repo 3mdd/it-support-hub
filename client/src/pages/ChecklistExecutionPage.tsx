@@ -76,16 +76,45 @@ export const ChecklistExecutionPage: React.FC = () => {
   const isCompleted = run?.status === 'COMPLETED';
   const isCancelled = run?.status === 'CANCELLED' || run?.status === 'STOPPED';
   const isLocked = isCompleted || isCancelled;
+  const isOwner = !!user?.id && run?.executedBy?.id === user.id;
+  const isAdmin = user?.role === 'ADMIN';
+  const canManageExecution = canWrite && (isOwner || isAdmin);
+  const starterName = run
+    ? (isRtl ? (run.executedBy.fullNameAr || run.executedBy.fullNameEn) : (run.executedBy.fullNameEn || run.executedBy.fullNameAr))
+    : '';
 
-  const canCancel = canWrite && run?.status === 'IN_PROGRESS';
-  const canDelete = canWrite && !isCompleted && (user?.role === 'ADMIN' || user?.role === 'APPROVER' || run?.executedBy?.id === user?.id);
+  const canCancel = canManageExecution && run?.status === 'IN_PROGRESS';
+  const canDelete = canManageExecution && !isCompleted;
+
+  const flushDirtyNotes = async () => {
+    if (!id || !run || !canManageExecution || isLocked) return;
+    const dirtySteps = (run.executionSteps || []).filter(
+      s => (notes[s.id] ?? '') !== (s.technicianNotes ?? '')
+    );
+    for (const s of dirtySteps) {
+      const r = await fetch(`/api/checklist-executions/${id}/steps/${s.id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ technicianNotes: notes[s.id] ?? '' }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.success) {
+        throw new Error(errText(d, c.stepSaveError));
+      }
+      setRun(prev => prev ? {
+        ...prev,
+        executionSteps: prev.executionSteps.map(item => item.id === s.id ? { ...item, ...d.data } : item),
+      } : prev);
+    }
+  };
 
   const updateStep = async (step: ExecutionStep, status?: ExecutionStep['status']) => {
     if (!id || !run) return;
     setBusyStep(step.id);
     setError('');
     try {
-      const body = { ...(status ? { status } : {}), technicianNotes: notes[step.id] || '' };
+      const body = { ...(status ? { status } : {}), technicianNotes: notes[step.id] ?? '' };
       const r = await fetch(`/api/checklist-executions/${id}/steps/${step.id}`, {
         method: 'PATCH',
         credentials: 'include',
@@ -119,6 +148,7 @@ export const ChecklistExecutionPage: React.FC = () => {
       });
       const d = await r.json();
       if (!r.ok || !d.success) throw new Error(errText(d, c.evidenceError));
+      await flushDirtyNotes();
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : c.evidenceError);
@@ -133,6 +163,7 @@ export const ChecklistExecutionPage: React.FC = () => {
     setError('');
     setIncomplete([]);
     try {
+      await flushDirtyNotes();
       const r = await fetch(`/api/checklist-executions/${id}/complete`, {
         method: 'POST',
         credentials: 'include',
@@ -296,6 +327,13 @@ export const ChecklistExecutionPage: React.FC = () => {
         </p>
       )}
 
+      {!isLocked && !canManageExecution && (
+        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm font-medium text-amber-900">
+          <ShieldCheck size={18} className="shrink-0 text-amber-700" />
+          <span>{c.readOnlyStartedBy.replace('{name}', starterName)}</span>
+        </div>
+      )}
+
       {isCancelled && (
         <div className="flex gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           <AlertTriangle size={18} className="shrink-0 text-rose-600 mt-0.5" />
@@ -317,7 +355,7 @@ export const ChecklistExecutionPage: React.FC = () => {
         {steps.map(step => {
           const imgs = instructionImages[step.id] || [];
           const isStepCompleted = step.status === 'COMPLETED';
-          const canToggleStep = canWrite && !isLocked && busyStep !== step.id;
+          const canToggleStep = canManageExecution && !isLocked && busyStep !== step.id;
           const toggleTooltip = isStepCompleted ? c.unmarkCompleted : c.markCompleted;
           return (
             <article
@@ -362,7 +400,7 @@ export const ChecklistExecutionPage: React.FC = () => {
                   type="button"
                   disabled={!canToggleStep}
                   onClick={() => updateStep(step, isStepCompleted ? 'PENDING' : 'COMPLETED')}
-                  title={canWrite && !isLocked ? toggleTooltip : undefined}
+                  title={canManageExecution && !isLocked ? toggleTooltip : undefined}
                   aria-label={toggleTooltip}
                   aria-pressed={isStepCompleted}
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
@@ -403,7 +441,7 @@ export const ChecklistExecutionPage: React.FC = () => {
                 </div>
               )}
 
-              {canWrite && !isLocked && (
+              {canManageExecution && !isLocked && (
                 <div className={`mt-4 rounded-lg p-3 ${isStepCompleted ? 'border border-emerald-200/70 bg-white/90' : 'bg-slate-50'}`}>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">{c.technicianNotes}</label>
                   <textarea
@@ -460,6 +498,21 @@ export const ChecklistExecutionPage: React.FC = () => {
                 </div>
               )}
 
+              {!(canManageExecution && !isLocked) && Boolean(step.technicianNotes?.trim()) && (
+                <div
+                  className={`mt-4 rounded-lg border p-3.5 ${
+                    isStepCompleted
+                      ? 'border-emerald-200 bg-white/95 text-slate-900'
+                      : 'border-slate-200 bg-slate-50 text-slate-900'
+                  }`}
+                >
+                  <p className="mb-1.5 text-xs font-semibold text-slate-600">{c.technicianNotes}</p>
+                  <p dir="auto" className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-900">
+                    {step.technicianNotes}
+                  </p>
+                </div>
+              )}
+
               {step.evidences?.length > 0 && (
                 <div className="mt-3 border-t pt-3">
                   <p className="mb-2 text-xs font-semibold">{c.evidence}</p>
@@ -485,7 +538,7 @@ export const ChecklistExecutionPage: React.FC = () => {
         })}
       </section>
 
-      {!isLocked && canWrite && (
+      {!isLocked && canManageExecution && (
         <footer className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
           <span className="text-sm text-slate-500">{c.optionalCanSkip}</span>
           <button
