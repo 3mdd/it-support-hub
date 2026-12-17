@@ -36,6 +36,11 @@ function displayName(user?: { fullNameEn?: string; fullNameAr?: string } | null,
   return (isRtl ? user.fullNameAr || user.fullNameEn : user.fullNameEn || user.fullNameAr) || '—';
 }
 
+function clientDisplayName(client?: { nameEn?: string; nameAr?: string } | null, isRtl = false) {
+  if (!client) return '—';
+  return (isRtl ? client.nameAr?.trim() || client.nameEn?.trim() : client.nameEn?.trim() || client.nameAr?.trim()) || '—';
+}
+
 /* ------------------------------------------------------------------ */
 /*  View / Inspect modal                                                 */
 /* ------------------------------------------------------------------ */
@@ -715,7 +720,7 @@ export const ChecklistsPage: React.FC = () => {
                     const canDeleteThis = canWrite && run.status !== 'COMPLETED' && (user?.role === 'ADMIN' || user?.role === 'APPROVER' || run.executedBy?.id === user?.id);
                     return (
                       <tr key={run.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3"><div className="font-medium text-slate-900">{isRtl ? run.client.nameAr || run.client.nameEn : run.client.nameEn || run.client.nameAr}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.client.code}</bdi></td>
+                        <td className="px-4 py-3"><div className="font-medium text-slate-900">{clientDisplayName(run.client, isRtl)}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500">{run.client.code}</bdi></td>
                         <td className="min-w-[240px] md:min-w-[300px] whitespace-normal leading-snug px-4 py-3"><div className="font-medium text-slate-900">{run.templateVersion.title}</div><bdi dir="ltr" className="font-mono text-xs text-slate-500 whitespace-nowrap">{run.templateVersion.template.templateCode} · v{run.templateVersion.versionNumber}</bdi></td>
                         <td className="px-4 py-3">{isRtl ? run.executedBy.fullNameAr || run.executedBy.fullNameEn : run.executedBy.fullNameEn || run.executedBy.fullNameAr}</td>
                         <td className="px-4 py-3"><span dir="ltr">{run.completedStepCount || 0} / {run.totalStepCount || 0}</span></td>
@@ -765,7 +770,7 @@ export const ChecklistsPage: React.FC = () => {
           <label className="mb-1 block text-sm font-semibold text-slate-700">{c.selectClient}</label>
           <select value={clientId} onChange={e => setClientId(e.target.value)} className="w-full rounded-lg border border-slate-200 px-3 py-2.5" disabled={!clients.length}>
             <option value="">{clients.length ? c.selectClient : c.noActiveClients}</option>
-            {clients.map(client => <option key={client.id} value={client.id}>{client.nameEn} · {client.code}</option>)}
+            {clients.map(client => <option key={client.id} value={client.id}>{clientDisplayName(client, isRtl)} · {client.code}</option>)}
           </select>
           <label className="mb-1 mt-4 block text-sm font-semibold text-slate-700">{c.ticket}</label><input dir="ltr" value={ticketRef} onChange={e => setTicketRef(e.target.value)} className="w-full rounded-lg border border-slate-200 px-3 py-2.5" />
           <label className="mb-1 mt-4 block text-sm font-semibold text-slate-700">{c.runNotes}</label><textarea value={runNotes} onChange={e => setRunNotes(e.target.value)} rows={3} className="w-full rounded-lg border border-slate-200 px-3 py-2.5" />

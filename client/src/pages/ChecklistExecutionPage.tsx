@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowLeft, Ban, CheckCircle2, Circle, FileText,
+  AlertTriangle, ArrowLeft, Ban, Check, FileText,
   Image, Loader2, Paperclip, ShieldCheck, Trash2, X,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -262,7 +262,7 @@ export const ChecklistExecutionPage: React.FC = () => {
         <div className="mt-5 grid gap-4 text-sm md:grid-cols-3">
           <div>
             <span className="block text-xs text-slate-500">{c.client || 'Client'}</span>
-            <b>{isRtl ? run.client.nameAr || run.client.nameEn : run.client.nameEn}</b>
+            <b>{isRtl ? (run.client.nameAr?.trim() || run.client.nameEn?.trim()) : (run.client.nameEn?.trim() || run.client.nameAr?.trim())}</b>
             <div dir="ltr" className="font-mono text-xs text-slate-500">{run.client.code}</div>
           </div>
           <div>
@@ -316,14 +316,28 @@ export const ChecklistExecutionPage: React.FC = () => {
         <h2 className="text-lg font-bold">{c.steps}</h2>
         {steps.map(step => {
           const imgs = instructionImages[step.id] || [];
+          const isStepCompleted = step.status === 'COMPLETED';
+          const canToggleStep = canWrite && !isLocked && busyStep !== step.id;
+          const toggleTooltip = isStepCompleted ? c.unmarkCompleted : c.markCompleted;
           return (
             <article
               key={step.id}
-              className={`rounded-xl border bg-white p-4 shadow-sm ${step.status === 'COMPLETED' ? 'border-emerald-200' : 'border-slate-200'}`}
+              className={`rounded-xl border p-4 shadow-sm transition-colors ${
+                isStepCompleted
+                  ? 'border-emerald-300 border-s-4 border-s-emerald-500 bg-emerald-50/70'
+                  : 'border-slate-200 bg-white'
+              }`}
             >
               <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <span dir="ltr" className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-mono font-bold text-blue-700">
+                  <span
+                    dir="ltr"
+                    className={`rounded-lg px-2.5 py-1.5 font-mono font-bold ${
+                      isStepCompleted
+                        ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200'
+                        : 'bg-blue-50 text-blue-700'
+                    }`}
+                  >
                     {String(step.stepOrder).padStart(2, '0')}
                   </span>
                   <div>
@@ -331,20 +345,44 @@ export const ChecklistExecutionPage: React.FC = () => {
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold">
                         {step.isRequiredSnapshot ? c.requiredStep : c.optionalStep}
                       </span>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        step.status === 'COMPLETED'
-                          ? 'bg-emerald-50 text-emerald-700'
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        isStepCompleted
+                          ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
                           : step.status === 'SKIPPED'
-                          ? 'bg-amber-50 text-amber-700'
+                          ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
                           : 'bg-slate-100 text-slate-600'
                       }`}>
-                        {step.status === 'COMPLETED' ? c.completed : step.status === 'SKIPPED' ? c.skipped : c.pending}
+                        {isStepCompleted ? c.completed : step.status === 'SKIPPED' ? c.skipped : c.pending}
                       </span>
                     </div>
                     <h3 className="font-bold text-slate-900">{step.titleSnapshot}</h3>
                   </div>
                 </div>
-                {step.status === 'COMPLETED' ? <CheckCircle2 className="text-emerald-600" /> : <Circle className="text-slate-300" />}
+                <button
+                  type="button"
+                  disabled={!canToggleStep}
+                  onClick={() => updateStep(step, isStepCompleted ? 'PENDING' : 'COMPLETED')}
+                  title={canWrite && !isLocked ? toggleTooltip : undefined}
+                  aria-label={toggleTooltip}
+                  aria-pressed={isStepCompleted}
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+                    isStepCompleted
+                      ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                      : 'border-slate-300 bg-white text-transparent'
+                  } ${
+                    canToggleStep
+                      ? isStepCompleted
+                        ? 'cursor-pointer hover:border-emerald-700 hover:bg-emerald-700 hover:scale-105'
+                        : 'cursor-pointer hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-500'
+                      : 'cursor-not-allowed opacity-60'
+                  }`}
+                >
+                  {busyStep === step.id ? (
+                    <Loader2 size={18} className="animate-spin text-current" />
+                  ) : (
+                    <Check size={20} strokeWidth={2.75} className={isStepCompleted ? 'text-white' : ''} />
+                  )}
+                </button>
               </header>
 
               <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{step.instructionsSnapshot}</p>
@@ -366,7 +404,7 @@ export const ChecklistExecutionPage: React.FC = () => {
               )}
 
               {canWrite && !isLocked && (
-                <div className="mt-4 rounded-lg bg-slate-50 p-3">
+                <div className={`mt-4 rounded-lg p-3 ${isStepCompleted ? 'border border-emerald-200/70 bg-white/90' : 'bg-slate-50'}`}>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">{c.technicianNotes}</label>
                   <textarea
                     value={notes[step.id] || ''}
