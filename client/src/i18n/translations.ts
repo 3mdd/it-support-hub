@@ -335,6 +335,14 @@ export interface AppTranslations {
     subtitle: string;
     badgeLabel: string;
     queryLabel: string;
+    sqlLabel: string;
+    cmdLabel: string;
+    commandTypeLabel: string;
+    allTypes: string;
+    typeSql: string;
+    typeCmd: string;
+    typeSqlDesc: string;
+    typeCmdDesc: string;
     addScript: string;
     editScript: string;
     searchPlaceholder: string;
@@ -351,6 +359,7 @@ export interface AppTranslations {
     descriptionPlaceholder: string;
     sqlCode: string;
     sqlCodePlaceholder: string;
+    sqlCodePlaceholderCmd: string;
     parametersPrecautions: string;
     parametersPlaceholder: string;
     copySql: string;
@@ -362,6 +371,9 @@ export interface AppTranslations {
     empty: string;
     deleteConfirm: string;
     validationError: string;
+    fetchError: string;
+    saveError: string;
+    deleteError: string;
   };
   settings: {
     title: string;
@@ -442,7 +454,7 @@ export const translations: Record<Language, AppTranslations> = {
       clients: 'Clients',
       knowledgeCenter: 'Guides & Fixes',
       softwareTools: 'Software & Tools',
-      sqlScripts: 'SQL Commands',
+      sqlScripts: 'SQL & CMD Commands',
       checklists: 'Task Checklists',
       settings: 'Settings & Audit',
     },
@@ -668,7 +680,7 @@ export const translations: Record<Language, AppTranslations> = {
         knowledgeArticles: 'Guides & Articles',
         troubleshootingIssues: 'Troubleshooting KB',
         softwareTools: 'Software & Tools',
-        sqlSnippets: 'SQL Scripts',
+        sqlSnippets: 'SQL & CMD Commands',
       },
       recentActivity: 'Recent Activity Feed',
       recentActivitySubtitle: 'Latest system-wide technical operations and audit trail events',
@@ -781,37 +793,49 @@ export const translations: Record<Language, AppTranslations> = {
       validationError: 'Please provide both software name and category.',
     },
     sqlScripts: {
-      title: 'SQL Commands',
-      subtitle: 'Standardized query templates, health checks, maintenance jobs, and diagnostics',
-      badgeLabel: 'Query Library',
-      queryLabel: 'SQL Query',
-      addScript: 'Add SQL Command',
-      editScript: 'Edit SQL Command',
-      searchPlaceholder: 'Search queries by title, description, or target system...',
+      title: 'SQL & CMD Commands',
+      subtitle: 'Standardized SQL queries and CMD commands for diagnostics, health checks, and maintenance',
+      badgeLabel: 'Command Library',
+      queryLabel: 'Command / Query',
+      sqlLabel: 'SQL Query',
+      cmdLabel: 'CMD Command',
+      commandTypeLabel: 'Command Type',
+      allTypes: 'All',
+      typeSql: 'SQL',
+      typeCmd: 'CMD',
+      typeSqlDesc: 'SQL Query',
+      typeCmdDesc: 'CMD Command',
+      addScript: 'Add SQL / CMD Command',
+      editScript: 'Edit SQL / CMD Command',
+      searchPlaceholder: 'Search SQL & CMD commands by title, description, code, or target system...',
       allCategories: 'All Categories',
       allRiskLevels: 'All Risk Levels',
       titleLabel: 'Title',
-      titlePlaceholder: 'e.g. Check Blocking Sessions, Reset Orphaned Users',
+      titlePlaceholder: 'e.g. Check Blocking Sessions, Flush DNS Cache',
       categoryLabel: 'Category',
-      categoryPlaceholder: 'e.g. Maintenance, Health Check',
+      categoryPlaceholder: 'e.g. Maintenance, Health Check, Networking',
       riskLevel: 'Risk Level',
       targetSystem: 'Target Database / System',
-      targetSystemPlaceholder: 'e.g. MSSQL 2019+, MySQL 8.0',
+      targetSystemPlaceholder: 'e.g. MSSQL 2019+, Windows Server / CMD',
       descriptionLabel: 'Description',
-      descriptionPlaceholder: 'Summary of query action and operational context...',
-      sqlCode: 'SQL Query / Code Block',
+      descriptionPlaceholder: 'Summary of command action and operational context...',
+      sqlCode: 'SQL Query / CMD Command',
       sqlCodePlaceholder: 'SELECT * FROM sys.dm_exec_requests...',
+      sqlCodePlaceholderCmd: 'ipconfig /flushdns && netsh winsock reset',
       parametersPrecautions: 'Parameters, Prerequisites & Safety Precautions',
-      parametersPlaceholder: 'Prerequisites, transaction rollback advice, parameter substitutions...',
-      copySql: 'Copy SQL Query',
-      copiedSql: 'SQL Query copied to clipboard!',
-      riskLow: 'Low Risk (Read-Only / SELECT)',
-      riskMedium: 'Medium Risk (Filtered UPDATE / INSERT)',
-      riskHigh: 'High Risk (Schema DDL / Large UPDATE)',
-      riskCritical: 'Critical Risk (DROP / TRUNCATE / Maintenance)',
-      empty: 'No SQL commands registered yet.',
-      deleteConfirm: 'Are you sure you want to delete this SQL command?',
-      validationError: 'Please provide title, category, and SQL query code.',
+      parametersPlaceholder: 'Prerequisites, admin privileges, rollback advice, parameter substitutions...',
+      copySql: 'Copy Command',
+      copiedSql: 'Command copied to clipboard!',
+      riskLow: 'Low Risk (Read-Only / Safe)',
+      riskMedium: 'Medium Risk (Filtered UPDATE / Config)',
+      riskHigh: 'High Risk (Schema DDL / Service Restart)',
+      riskCritical: 'Critical Risk (DROP / TRUNCATE / System Change)',
+      empty: 'No SQL or CMD commands registered yet.',
+      deleteConfirm: 'Are you sure you want to delete this command?',
+      validationError: 'Please provide title, category, and command code.',
+      fetchError: 'Failed to fetch SQL & CMD commands.',
+      saveError: 'Failed to save command.',
+      deleteError: 'Failed to delete command.',
     },
     settings: {
       title: 'Settings & Audit',
@@ -890,7 +914,7 @@ export const translations: Record<Language, AppTranslations> = {
       clients: 'ملفات العملاء',
       knowledgeCenter: 'الشروحات وحلول المشاكل',
       softwareTools: 'البرامج والتطبيقات',
-      sqlScripts: 'أوامر SQL',
+      sqlScripts: 'أوامر SQL و CMD',
       checklists: 'خطوات العمل والمهام',
       settings: 'الإعدادات وسجل العمليات',
     },
@@ -1117,7 +1141,7 @@ export const translations: Record<Language, AppTranslations> = {
         knowledgeArticles: 'الأدلة والمقالات',
         troubleshootingIssues: 'حلول المشاكل الفنية',
         softwareTools: 'البرامج والأدوات',
-        sqlSnippets: 'نصوص SQL',
+        sqlSnippets: 'أوامر SQL و CMD',
       },
       recentActivity: 'سجل الأنشطة الفنية الأخيرة',
       recentActivitySubtitle: 'أحدث العمليات التشغيلية وأحداث التدقيق المسجلة عبر النظام',
@@ -1230,37 +1254,49 @@ export const translations: Record<Language, AppTranslations> = {
       validationError: 'يرجى إدخال اسم البرنامج والفئة.',
     },
     sqlScripts: {
-      title: 'أوامر SQL',
-      subtitle: 'قوالب الاستعلامات الموحدة، وفحوصات السلامة، ومهام الصيانة الدورية والتشخيص',
-      badgeLabel: 'مكتبة الاستعلامات',
-      queryLabel: 'استعلام SQL',
-      addScript: 'إضافة أمر SQL',
-      editScript: 'تعديل أمر SQL',
-      searchPlaceholder: 'ابحث في الاستعلامات بالعنوان، أو الوصف، أو النظام المستهدف...',
+      title: 'أوامر SQL و CMD',
+      subtitle: 'قوالب استعلامات SQL وأوامر CMD الموحدة للفحص، والصيانة الدورية، والتشخيص',
+      badgeLabel: 'مكتبة الأوامر',
+      queryLabel: 'الأمر / الاستعلام',
+      sqlLabel: 'استعلام SQL',
+      cmdLabel: 'أمر CMD',
+      commandTypeLabel: 'نوع الأمر',
+      allTypes: 'الكل',
+      typeSql: 'SQL',
+      typeCmd: 'CMD',
+      typeSqlDesc: 'استعلام SQL',
+      typeCmdDesc: 'أمر موجه الأوامر (CMD)',
+      addScript: 'إضافة أمر SQL / CMD',
+      editScript: 'تعديل أمر SQL / CMD',
+      searchPlaceholder: 'ابحث في أوامر SQL و CMD بالعنوان، أو الوصف، أو الكود، أو النظام المستهدف...',
       allCategories: 'جميع الفئات',
       allRiskLevels: 'جميع مستويات الخطورة',
       titleLabel: 'العنوان',
-      titlePlaceholder: 'مثال: فحص الجلسات المحظورة، إعادة تعيين المستخدمين اليتامى',
+      titlePlaceholder: 'مثال: فحص الجلسات المحظورة، مسح ذاكرة DNS',
       categoryLabel: 'الفئة',
-      categoryPlaceholder: 'مثال: الصيانة، فحص السلامة',
+      categoryPlaceholder: 'مثال: الصيانة، فحص السلامة، الشبكات',
       riskLevel: 'مستوى الخطورة',
       targetSystem: 'قاعدة البيانات / النظام المستهدف',
-      targetSystemPlaceholder: 'مثال: MSSQL 2019+, MySQL 8.0',
+      targetSystemPlaceholder: 'مثال: MSSQL 2019+, Windows Server / CMD',
       descriptionLabel: 'الوصف',
-      descriptionPlaceholder: 'ملخص عمل الاستعلام والسياق التشغيلي...',
-      sqlCode: 'استعلام SQL / كود الاستعلام',
+      descriptionPlaceholder: 'ملخص عمل الأمر والسياق التشغيلي...',
+      sqlCode: 'كود الأمر / استعلام SQL',
       sqlCodePlaceholder: 'SELECT * FROM sys.dm_exec_requests...',
-      parametersPrecautions: 'المعلمات، والمتطلبات المسبقة واحتياطات الأمان',
-      parametersPlaceholder: 'المتطلبات المسبقة، نصائح التراجع عن المعاملة، استبدال المعلمات...',
-      copySql: 'نسخ استعلام SQL',
-      copiedSql: 'تم نسخ كود SQL إلى الحافظة!',
-      riskLow: 'خطورة منخفضة (قراءة فقط / SELECT)',
-      riskMedium: 'خطورة متوسطة (تعديل مصفى UPDATE / INSERT)',
-      riskHigh: 'خطورة عالية (تعديل الهيكل DDL / تحديث واسع)',
-      riskCritical: 'خطورة حرجة (حذف شامل DROP / TRUNCATE / صيانة)',
-      empty: 'لم يتم تسجيل أوامر SQL حتى الآن.',
-      deleteConfirm: 'هل أنت متأكد من رغبتك في حذف أمر SQL هذا؟',
-      validationError: 'يرجى إدخال العنوان والفئة وكود الاستعلام.',
+      sqlCodePlaceholderCmd: 'ipconfig /flushdns && netsh winsock reset',
+      parametersPrecautions: 'المعلمات، والمتطلبات المسبقة، واحتياطات الأمان',
+      parametersPlaceholder: 'المتطلبات المسبقة، صلاحيات المسؤول، نصائح التراجع، استبدال المعلمات...',
+      copySql: 'نسخ الأمر',
+      copiedSql: 'تم نسخ الأمر إلى الحافظة!',
+      riskLow: 'خطورة منخفضة (قراءة فقط / آمن)',
+      riskMedium: 'خطورة متوسطة (تعديل محدود / إعدادات)',
+      riskHigh: 'خطورة عالية (تعديل الهيكل / إعادة تشغيل خدمة)',
+      riskCritical: 'خطورة حرجة (حذف شامل / تغيير جذري بالنظام)',
+      empty: 'لم يتم تسجيل أوامر SQL أو CMD حتى الآن.',
+      deleteConfirm: 'هل أنت متأكد من رغبتك في حذف هذا الأمر؟',
+      validationError: 'يرجى إدخال العنوان والفئة وكود الأمر.',
+      fetchError: 'تعذر تحميل أوامر SQL و CMD.',
+      saveError: 'تعذر حفظ الأمر.',
+      deleteError: 'تعذر حذف الأمر.',
     },
     settings: {
       title: 'الإعدادات وسجل العمليات',

@@ -46,6 +46,7 @@ export const App: React.FC = () => {
                 <Route path="/software-tools" element={<SoftwareTools />} />
                 <Route path="/software" element={<Navigate to="/software-tools" replace />} />
                 <Route path="/sql-scripts" element={<SqlScripts />} />
+                <Route path="/commands" element={<Navigate to="/sql-scripts" replace />} />
                 <Route path="/checklists" element={<ChecklistsPage />} />
                 <Route path="/checklists/new" element={<ChecklistBuilderPage />} />
                 <Route path="/checklists/:id/edit" element={<ChecklistBuilderPage />} />

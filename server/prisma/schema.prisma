@@ -476,6 +476,7 @@ model SoftwareItem {
 model SqlSnippet {
   id                       String   @id @default(dbgenerated("NEWSEQUENTIALID()")) @db.UniqueIdentifier
   title                    String   @db.NVarChar(200)
+  commandType              String   @default("SQL") @db.NVarChar(20) // SQL, CMD
   category                 String   @db.NVarChar(100)
   description              String?  @db.NVarChar(500)
   targetSystem             String?  @db.NVarChar(150)
@@ -486,6 +487,7 @@ model SqlSnippet {
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 
+  @@index([commandType])
   @@index([category])
   @@index([riskLevel])
   @@index([isDeleted])

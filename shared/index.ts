@@ -67,3 +67,6 @@ export type KnowledgeStatus = (typeof KNOWLEDGE_STATUSES)[number];
 
 export const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 export type RiskLevel = (typeof RISK_LEVELS)[number];
+
+export const COMMAND_TYPES = ['SQL', 'CMD'] as const;
+export type CommandType = (typeof COMMAND_TYPES)[number];

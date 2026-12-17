@@ -824,11 +824,12 @@ knowledgeRouter.delete(
 
 const sqlSnippetSchema = z.object({
   title: z.string().trim().min(2, 'Title must be at least 2 characters').max(200),
+  commandType: z.enum(['SQL', 'CMD']).optional().default('SQL'),
   category: z.string().trim().min(2, 'Category is required').max(100),
   description: optionalText(z.string().max(500)),
   targetSystem: optionalText(z.string().trim().max(150)),
   riskLevel: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).optional().default('LOW'),
-  sqlCode: z.string().trim().min(1, 'SQL code is required'),
+  sqlCode: z.string().trim().min(1, 'Command code is required'),
   parametersAndPrecautions: optionalText(z.string()),
 });
 
@@ -839,9 +840,15 @@ const updateSqlSnippetSchema = sqlSnippetSchema.partial();
  * Distinct categories for SQL snippets
  */
 knowledgeRouter.get('/sql-snippets/categories', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const commandType = (req.query.commandType as string)?.trim().toUpperCase();
+  const whereClause: any = { isDeleted: false };
+  if (commandType === 'SQL' || commandType === 'CMD') {
+    whereClause.commandType = commandType;
+  }
+
   try {
     const snippets = await prisma.sqlSnippet.findMany({
-      where: { isDeleted: false },
+      where: whereClause,
       select: { category: true },
       distinct: ['category'],
       orderBy: { category: 'asc' },
@@ -863,10 +870,14 @@ knowledgeRouter.get('/sql-snippets/categories', requireAuth, async (req: Request
  */
 knowledgeRouter.get('/sql-snippets', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const q = (req.query.q as string)?.trim();
+  const commandType = (req.query.commandType as string)?.trim().toUpperCase();
   const category = (req.query.category as string)?.trim();
   const riskLevel = (req.query.riskLevel as string)?.trim();
 
   const whereClause: any = { isDeleted: false };
+  if (commandType === 'SQL' || commandType === 'CMD') {
+    whereClause.commandType = commandType;
+  }
   if (category) whereClause.category = category;
   if (riskLevel) whereClause.riskLevel = riskLevel;
   if (q) {
@@ -942,6 +953,7 @@ knowledgeRouter.post(
       const snippet = await prisma.sqlSnippet.create({
         data: {
           title: parseResult.data.title,
+          commandType: parseResult.data.commandType || 'SQL',
           category: parseResult.data.category,
           description: parseResult.data.description || null,
           targetSystem: parseResult.data.targetSystem || null,
@@ -956,7 +968,7 @@ knowledgeRouter.post(
         action: 'SQL_SNIPPET_CREATED',
         entityType: 'SqlSnippet',
         entityId: snippet.id,
-        details: { title: snippet.title, category: snippet.category, riskLevel: snippet.riskLevel },
+        details: { title: snippet.title, commandType: snippet.commandType, category: snippet.category, riskLevel: snippet.riskLevel },
         req,
       });
 
@@ -1001,6 +1013,7 @@ knowledgeRouter.put(
         where: { id },
         data: {
           ...(parseResult.data.title !== undefined ? { title: parseResult.data.title } : {}),
+          ...(parseResult.data.commandType !== undefined ? { commandType: parseResult.data.commandType } : {}),
           ...(parseResult.data.category !== undefined ? { category: parseResult.data.category } : {}),
           ...(parseResult.data.description !== undefined
             ? { description: parseResult.data.description || null }
@@ -1021,7 +1034,7 @@ knowledgeRouter.put(
         action: 'SQL_SNIPPET_UPDATED',
         entityType: 'SqlSnippet',
         entityId: id,
-        details: { title: updated.title, riskLevel: updated.riskLevel },
+        details: { title: updated.title, commandType: updated.commandType, riskLevel: updated.riskLevel },
         req,
       });
 

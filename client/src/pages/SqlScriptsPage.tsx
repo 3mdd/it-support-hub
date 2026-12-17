@@ -26,6 +26,7 @@ import { copyToClipboard } from '../utils/clipboard';
 export interface SqlSnippetItem {
   id: string;
   title: string;
+  commandType: 'SQL' | 'CMD';
   category: string;
   description: string | null;
   targetSystem: string | null;
@@ -44,6 +45,7 @@ export const SqlScriptsPage: React.FC = () => {
   const [snippets, setSnippets] = useState<SqlSnippetItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCommandType, setSelectedCommandType] = useState<'' | 'SQL' | 'CMD'>('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedRiskLevel, setSelectedRiskLevel] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -61,6 +63,7 @@ export const SqlScriptsPage: React.FC = () => {
 
   const [formData, setFormData] = useState({
     title: '',
+    commandType: 'SQL' as 'SQL' | 'CMD',
     category: '',
     description: '',
     targetSystem: '',
@@ -71,15 +74,20 @@ export const SqlScriptsPage: React.FC = () => {
 
   const fetchCategories = useCallback(async () => {
     try {
-      const res = await fetch('/api/knowledge/sql-snippets/categories', { credentials: 'include' });
+      const params = new URLSearchParams();
+      if (selectedCommandType) params.append('commandType', selectedCommandType);
+      const query = params.toString();
+      const res = await fetch(`/api/knowledge/sql-snippets/categories${query ? `?${query}` : ''}`, {
+        credentials: 'include',
+      });
       const json = await res.json();
       if (json.success && json.data) {
         setCategories(json.data);
       }
     } catch (err) {
-      console.error('Error fetching SQL snippet categories:', err);
+      console.error('Error fetching command categories:', err);
     }
-  }, []);
+  }, [selectedCommandType]);
 
   const fetchSnippets = useCallback(async () => {
     setIsLoading(true);
@@ -87,6 +95,7 @@ export const SqlScriptsPage: React.FC = () => {
     try {
       const params = new URLSearchParams();
       if (searchQuery.trim()) params.append('q', searchQuery.trim());
+      if (selectedCommandType) params.append('commandType', selectedCommandType);
       if (selectedCategory) params.append('category', selectedCategory);
       if (selectedRiskLevel) params.append('riskLevel', selectedRiskLevel);
 
@@ -95,15 +104,15 @@ export const SqlScriptsPage: React.FC = () => {
       if (json.success && json.data) {
         setSnippets(json.data);
       } else {
-        setError(json.message || 'Failed to fetch SQL scripts.');
+        setError(json.message || t.sqlScripts.fetchError);
       }
     } catch (err: any) {
-      console.error('Error fetching SQL scripts:', err);
-      setError(err.message || 'Network error fetching SQL scripts.');
+      console.error('Error fetching commands:', err);
+      setError(err.message || t.sqlScripts.fetchError);
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery, selectedCategory, selectedRiskLevel]);
+  }, [searchQuery, selectedCommandType, selectedCategory, selectedRiskLevel, t.sqlScripts.fetchError]);
 
   useEffect(() => {
     fetchCategories();
@@ -116,12 +125,33 @@ export const SqlScriptsPage: React.FC = () => {
     return () => clearTimeout(timer);
   }, [fetchSnippets]);
 
-  const handleCopy = (id: string, code: string) => {
-    copyToClipboard(code);
-    setCopiedId(id);
-    setTimeout(() => {
-      setCopiedId((curr) => (curr === id ? null : curr));
-    }, 2000);
+  const handleCopy = async (id: string, code: string) => {
+    try {
+      await copyToClipboard(code);
+      setCopiedId(id);
+      setTimeout(() => {
+        setCopiedId((curr) => (curr === id ? null : curr));
+      }, 2000);
+    } catch (err) {
+      console.error('Failed to copy command:', err);
+    }
+  };
+
+  const getCommandTypeBadge = (commandType?: string) => {
+    if (commandType === 'CMD') {
+      return {
+        bg: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+        label: t.sqlScripts.typeCmd,
+        blockLabel: t.sqlScripts.cmdLabel,
+        isCmd: true,
+      };
+    }
+    return {
+      bg: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      label: t.sqlScripts.typeSql,
+      blockLabel: t.sqlScripts.sqlLabel,
+      isCmd: false,
+    };
   };
 
   const getRiskBadge = (level: SqlSnippetItem['riskLevel']) => {
@@ -158,6 +188,7 @@ export const SqlScriptsPage: React.FC = () => {
     setEditingSnippet(null);
     setFormData({
       title: '',
+      commandType: selectedCommandType || 'SQL',
       category: categories[0] || 'Health Check',
       description: '',
       targetSystem: '',
@@ -173,6 +204,7 @@ export const SqlScriptsPage: React.FC = () => {
     setEditingSnippet(snippet);
     setFormData({
       title: snippet.title,
+      commandType: snippet.commandType || 'SQL',
       category: snippet.category,
       description: snippet.description || '',
       targetSystem: snippet.targetSystem || '',
@@ -196,6 +228,7 @@ export const SqlScriptsPage: React.FC = () => {
 
     const payload = {
       title: formData.title.trim(),
+      commandType: formData.commandType,
       category: formData.category.trim(),
       riskLevel: formData.riskLevel,
       sqlCode: formData.sqlCode.trim(),
@@ -219,7 +252,7 @@ export const SqlScriptsPage: React.FC = () => {
 
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.message || 'Failed to save SQL script.');
+        throw new Error(json.message || t.sqlScripts.saveError);
       }
 
       setIsModalOpen(false);
@@ -229,7 +262,7 @@ export const SqlScriptsPage: React.FC = () => {
         setViewingSnippet(json.data);
       }
     } catch (err: any) {
-      setFormError(err.message || 'Error occurred while saving SQL script.');
+      setFormError(err.message || t.sqlScripts.saveError);
     } finally {
       setIsSaving(false);
     }
@@ -249,10 +282,10 @@ export const SqlScriptsPage: React.FC = () => {
         setSnippets((prev) => prev.filter((item) => item.id !== id));
         if (viewingSnippet?.id === id) setViewingSnippet(null);
       } else {
-        alert(json.message || 'Failed to delete SQL script.');
+        alert(json.message || t.sqlScripts.deleteError);
       }
     } catch (err) {
-      console.error('Error deleting SQL script:', err);
+      console.error('Error deleting command:', err);
     }
   };
 
@@ -303,6 +336,31 @@ export const SqlScriptsPage: React.FC = () => {
               isRtl ? 'pr-10 pl-3' : 'pl-10 pr-3'
             }`}
           />
+        </div>
+
+        {/* Command Type Filter (All / SQL / CMD) */}
+        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/80 shrink-0">
+          {([
+            { value: '', label: t.sqlScripts.allTypes },
+            { value: 'SQL', label: t.sqlScripts.typeSql },
+            { value: 'CMD', label: t.sqlScripts.typeCmd },
+          ] as const).map((opt) => {
+            const active = selectedCommandType === opt.value;
+            return (
+              <button
+                key={opt.value || 'ALL'}
+                type="button"
+                onClick={() => setSelectedCommandType(opt.value)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Category Filter */}
@@ -372,6 +430,7 @@ export const SqlScriptsPage: React.FC = () => {
         <div className="space-y-3">
           {snippets.map((item) => {
             const risk = getRiskBadge(item.riskLevel);
+            const cmdType = getCommandTypeBadge(item.commandType);
             const isCopied = copiedId === item.id;
             return (
               <div
@@ -381,6 +440,10 @@ export const SqlScriptsPage: React.FC = () => {
                 {/* Header row */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
+                    <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${cmdType.bg}`}>
+                      {cmdType.isCmd ? <Terminal className="w-3 h-3" /> : <Database className="w-3 h-3" />}
+                      <span>{cmdType.label}</span>
+                    </span>
                     <h3
                       onClick={() => setViewingSnippet(item)}
                       className="text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors cursor-pointer"
@@ -430,12 +493,16 @@ export const SqlScriptsPage: React.FC = () => {
                   </p>
                 )}
 
-                {/* SQL Code Block - Strictly dir="ltr" font-mono */}
+                {/* Code Block - Strictly dir="ltr" font-mono */}
                 <div className="relative group rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
                   <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[10px] text-slate-400 font-mono">
                     <div className="flex items-center gap-1.5">
-                      <Terminal className="w-3 h-3 text-rose-400" />
-                      <span>{t.sqlScripts.queryLabel}</span>
+                      {cmdType.isCmd ? (
+                        <Terminal className="w-3 h-3 text-cyan-400" />
+                      ) : (
+                        <Database className="w-3 h-3 text-indigo-400" />
+                      )}
+                      <span>{cmdType.blockLabel}</span>
                     </div>
 
                     <button
@@ -490,6 +557,14 @@ export const SqlScriptsPage: React.FC = () => {
             <div className="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 flex items-start justify-between gap-4 rounded-t-2xl z-10">
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${getCommandTypeBadge(viewingSnippet.commandType).bg}`}>
+                    {getCommandTypeBadge(viewingSnippet.commandType).isCmd ? (
+                      <Terminal className="w-3 h-3" />
+                    ) : (
+                      <Database className="w-3 h-3" />
+                    )}
+                    <span>{getCommandTypeBadge(viewingSnippet.commandType).label}</span>
+                  </span>
                   <h2 className="text-lg font-bold text-slate-900">{viewingSnippet.title}</h2>
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
                     {viewingSnippet.category}
@@ -499,8 +574,9 @@ export const SqlScriptsPage: React.FC = () => {
                   </span>
                 </div>
                 {viewingSnippet.targetSystem && (
-                  <p dir="ltr" className="text-xs font-mono text-slate-500">
-                    {t.common.target}: {viewingSnippet.targetSystem}
+                  <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                    <span>{t.common.target}:</span>
+                    <span dir="ltr" className="font-mono">{viewingSnippet.targetSystem}</span>
                   </p>
                 )}
               </div>
@@ -606,19 +682,53 @@ export const SqlScriptsPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Title */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  {t.sqlScripts.titleLabel} <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder={t.sqlScripts.titlePlaceholder}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
-                />
+              {/* Command Type & Title */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {t.sqlScripts.commandTypeLabel} <span className="text-red-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, commandType: 'SQL' })}
+                      className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        formData.commandType === 'SQL'
+                          ? 'bg-indigo-50 text-indigo-700 border-indigo-300 ring-2 ring-indigo-500/20'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Database className="w-3.5 h-3.5" />
+                      <span>{t.sqlScripts.typeSql}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, commandType: 'CMD' })}
+                      className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                        formData.commandType === 'CMD'
+                          ? 'bg-cyan-50 text-cyan-700 border-cyan-300 ring-2 ring-cyan-500/20'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Terminal className="w-3.5 h-3.5" />
+                      <span>{t.sqlScripts.typeCmd}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {t.sqlScripts.titleLabel} <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder={t.sqlScripts.titlePlaceholder}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                  />
+                </div>
               </div>
 
               {/* Category, Risk Level, Target System */}
@@ -682,7 +792,7 @@ export const SqlScriptsPage: React.FC = () => {
                 />
               </div>
 
-              {/* SQL Code */}
+              {/* Command Code */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   {t.sqlScripts.sqlCode} <span className="text-red-500">*</span>
@@ -693,7 +803,11 @@ export const SqlScriptsPage: React.FC = () => {
                   dir="ltr"
                   value={formData.sqlCode}
                   onChange={(e) => setFormData({ ...formData, sqlCode: e.target.value })}
-                  placeholder={t.sqlScripts.sqlCodePlaceholder}
+                  placeholder={
+                    formData.commandType === 'CMD'
+                      ? t.sqlScripts.sqlCodePlaceholderCmd
+                      : t.sqlScripts.sqlCodePlaceholder
+                  }
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 resize-y text-left"
                 />
               </div>
