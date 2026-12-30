@@ -16,12 +16,13 @@ Convert the provided raw notes, procedure documents, or screenshots into a clean
 
 FORMATTING RULES:
 1. Output language: Detect the language of the source notes/text and output the steps in that same language (Arabic if Arabic notes, English if English notes).
-2. Numbering & Separation: Number each step sequentially (1., 2., 3., ...) and separate every step with an empty blank line.
+2. Numbering & Separation: Number each step sequentially (1., 2., 3., ...). Put EXACTLY ONE blank line between steps, and ZERO blank lines inside a single step.
 3. Step Title (Line 1): The very first line of each numbered item MUST be a concise, imperative Step Title (e.g. "1. Restart Print Spooler Service").
    - Do NOT use colons (":") or markdown symbols (no "**bold**", no "# headers").
    - If a step is non-mandatory / optional, append " (optional)" (or " (اختياري)" if in Arabic) to the end of the title line.
 4. Step Instructions (Lines 2+): All subsequent lines of that item are detailed instructions.
-   - Preserve all exact paths (e.g. C:\\Windows\\System32, \\\\server\\share), commands, scripts, flags, filenames, port numbers, URLs, and expected verification results.
+   - Do NOT start any instruction line with bullets (-, *, •) or sub-numbering (1., 2., 3.). Write plain instruction lines only.
+   - Keep all English UI, setting, button, and menu names intact (e.g. Settings, Network & Internet, Apply, Restart), alongside exact paths (e.g. C:\\Windows\\System32, \\\\server\\share), commands, scripts, flags, filenames, port numbers, URLs, and expected verification results.
 5. Strict Output: Return ONLY the raw formatted checklist inside a single markdown code block (\`\`\`). Do NOT include any greeting, explanation, conversational commentary, or closing remarks.
 
 Input notes to convert:
@@ -32,12 +33,13 @@ const AR_AI_PROMPT = `أنت مساعد خبير في توثيق إجراءات 
 
 قواعد التنسيق الإلزامية:
 1. لغة المخرجات: اعتمد نفس لغة الملاحظات المدخلة (إذا كانت الملاحظات بالعربية فاكتب الخطوات بالعربية، وإذا كانت بالإنجليزية فاكتبها بالإنجليزية).
-2. الترقيم والفصل: ابدأ كل خطوة برقم تسلسلي (1. أو 2. أو 3.) وافصل بين كل خطوة والتي تليها بسطر فارغ تماماً.
+2. الترقيم والفصل: ابدأ كل خطوة برقم تسلسلي (1. أو 2. أو 3.). ضع سطراً فارغاً واحداً فقط بين كل خطوة والتي تليها، وبدون أي أسطر فارغة داخل الخطوة الواحدة.
 3. عنوان الخطوة (السطر الأول): السطر الأول من كل عنصر يجب أن يكون عنواناً مختصراً وواضحاً بصيغة الأمر (مثال: "1. إعادة تشغيل خدمة Print Spooler").
    - لا تستخدم النقطتين الرأسيتين (:) أو رموز ماركداون (بدون ** أو #).
    - إذا كانت الخطوة غير إلزامية / اختيارية، أضف في نهاية سطر العنوان: " (اختياري)" (أو " (optional)" للإنجليزية).
 4. تعليمات الخطوة (الأسطر التالية): الأسطر التي تلي سطر العنوان مباشرة تمثل التعليمات التفصيلية.
-   - حافظ بدقة على المسارات الكاملة (مثل C:\\Windows\\System32 أو \\\\server\\share)، الأوامر، أسماء الملفات، أرقام المنافذ، الروابط، وفحوصات التحقق والتأكيد.
+   - يُمنع منعاً باتاً بدء أي سطر تعليمات برموز التعداد النقطي (- أو * أو •) أو الترقيم الفرعي (1. أو 2. أو 3.). اكتب أسطر التعليمات كنص عادي فقط.
+   - حافظ بدقة على أسماء عناصر الواجهة والإعدادات والأزرار والقوائم باللغة الإنجليزية كما هي (مثل Settings، Network & Internet، Apply، Restart)، إلى جانب المسارات الكاملة (مثل C:\\Windows\\System32 أو \\\\server\\share)، الأوامر، أسماء الملفات، أرقام المنافذ، الروابط، وفحوصات التحقق والتأكيد.
 5. المخرجات فقط: ضع النتيجة الكاملة حصراً داخل كتلة كود برمجية واحدة (\`\`\`) بدون أي مقدمة أو تعليق ترحيبي أو خاتمة.
 
 الملاحظات المطلوب تحويلها:
@@ -92,6 +94,7 @@ export const ChecklistBuilderPage: React.FC = () => {
   const [error, setError] = useState('');
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
+  const [importError, setImportError] = useState('');
   const [copiedAiPrompt, setCopiedAiPrompt] = useState(false);
 
   const copyAiPrompt = async () => {
@@ -159,39 +162,94 @@ export const ChecklistBuilderPage: React.FC = () => {
   /* ---------------------------------------------------------------- */
   /*  Quick import                                                      */
   /* ---------------------------------------------------------------- */
+  const closeImportModal = () => {
+    setImportOpen(false);
+    setImportError('');
+  };
+
   const importSteps = () => {
-    const lines = importText.replace(/\r/g, '').split('\n');
-    const marker = /^\s*(?:[0-9٠-٩۰-۹]+[.)、]|[-*•])\s*/;
-    const hasMarkers = lines.some(line => marker.test(line));
+    const normalized = importText.replace(/\r\n?/g, '\n').trim();
+    const cleaned = /^```[^\n]*\n[\s\S]*\n```$/.test(normalized)
+      ? normalized.replace(/^```[^\n]*\n/, '').replace(/\n```$/, '').trim()
+      : normalized;
+
+    if (!cleaned) {
+      setImportError(c.importEmpty);
+      return;
+    }
+
+    const lines = cleaned.split('\n');
+    const numberedMarker = /^\s*[0-9٠-٩۰-۹]+[.)、](?:\s+|$)/;
+    const bulletMarker = /^\s*[-*•]\s+/;
+    const hasNumberedHeaders = lines.some(line => numberedMarker.test(line));
     let groups: string[][] = [];
-    if (hasMarkers) {
+
+    if (hasNumberedHeaders) {
       for (const line of lines) {
-        if (marker.test(line)) { groups.push([line.replace(marker, '').trim()]); }
-        else if (line.trim() && groups.length) { groups[groups.length - 1].push(line.trim()); }
+        if (numberedMarker.test(line)) {
+          groups.push([line.replace(numberedMarker, '').trim()]);
+        } else if (line.trim() && groups.length) {
+          groups[groups.length - 1].push(line.trim());
+        }
       }
     } else {
-      groups = importText
-        .split(/\n\s*\n/)
-        .map(part => part.split('\n').map(x => x.trim()).filter(Boolean))
-        .filter(g => g.length > 0);
+      const firstNonEmpty = lines.find(line => line.trim()) ?? '';
+      const hasBlankLineSeparation = /\n\s*\n/.test(cleaned);
+      if (!hasBlankLineSeparation && bulletMarker.test(firstNonEmpty)) {
+        for (const line of lines) {
+          if (bulletMarker.test(line)) {
+            groups.push([line.replace(bulletMarker, '').trim()]);
+          } else if (line.trim() && groups.length) {
+            groups[groups.length - 1].push(line.trim());
+          }
+        }
+      } else {
+        groups = cleaned
+          .split(/\n\s*\n/)
+          .map(part => part.split('\n').map(x => x.trim()).filter(Boolean))
+          .filter(g => g.length > 0);
+      }
     }
-    const imported: DraftStep[] = groups
+
+    const optionalPattern = /\(\s*(?:optional|اختياري)\s*\)/i;
+    const optionalStripPattern = /[ \t]*\(\s*(?:optional|اختياري)\s*\)/gi;
+
+    const parsed: DraftStep[] = groups
       .filter(g => g.join(' ').trim())
-      .map(g => {
+      .map((g, idx) => {
         const full = g.join('\n');
-        const optional = /\(optional\)|\(اختياري\)/i.test(full);
+        const optional = optionalPattern.test(full);
+        const stepTitle = g[0]
+          .replace(optionalStripPattern, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const stepInstructions = g
+          .slice(1)
+          .map(line => line.replace(optionalStripPattern, ' ').replace(/[ \t]+/g, ' ').trim())
+          .filter(Boolean)
+          .join('\n');
         return {
           localId: generateUUID(),
-          stepOrder: 1,
-          title: g[0].replace(/\s*\((?:optional|اختياري)\)/ig, '').trim(),
-          instructions: g.slice(1).join('\n').replace(/\s*\((?:optional|اختياري)\)/ig, '').trim(),
+          stepOrder: idx + 1,
+          title: stepTitle,
+          instructions: stepInstructions,
           isRequired: !optional,
         };
       });
-    if (!imported.length) { setError(c.importEmpty); return; }
-    setSteps(imported);
+
+    const validSteps = parsed
+      .filter(s => s.title.trim() && s.instructions.trim())
+      .map((s, idx) => ({ ...s, stepOrder: idx + 1 }));
+
+    if (!validSteps.length) {
+      setImportError(parsed.length ? c.stepRequired : c.importEmpty);
+      return;
+    }
+
+    setSteps(validSteps);
     setImportOpen(false);
     setImportText('');
+    setImportError('');
     setError('');
   };
 
@@ -374,7 +432,7 @@ export const ChecklistBuilderPage: React.FC = () => {
             </div>
             <div className="flex gap-2">
               <button
-                onClick={() => setImportOpen(true)}
+                onClick={() => { setImportError(''); setImportOpen(true); }}
                 className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 transition-colors"
               >
                 <Sparkles size={15} />
@@ -603,7 +661,7 @@ export const ChecklistBuilderPage: React.FC = () => {
                 <p className="mt-1 text-xs text-slate-500">{c.importHint}</p>
               </div>
               <button
-                onClick={() => setImportOpen(false)}
+                onClick={closeImportModal}
                 className="text-slate-400 hover:text-slate-600 shrink-0 mt-0.5"
                 aria-label={c.cancel}
               >
@@ -612,14 +670,22 @@ export const ChecklistBuilderPage: React.FC = () => {
             </header>
             <textarea
               value={importText}
-              onChange={e => setImportText(e.target.value)}
+              onChange={e => {
+                setImportText(e.target.value);
+                if (importError) setImportError('');
+              }}
               placeholder={c.importPlaceholder}
               rows={12}
               className="w-full rounded-xl border border-slate-200 p-3 font-mono text-sm outline-none focus:ring-2 focus:ring-sky-200 resize-none"
             />
+            {importError && (
+              <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+                {importError}
+              </p>
+            )}
             <div className="mt-4 flex justify-end gap-2">
               <button
-                onClick={() => setImportOpen(false)}
+                onClick={closeImportModal}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
               >
                 {c.cancel}
